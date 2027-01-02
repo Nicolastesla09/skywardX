@@ -502,7 +502,7 @@
     photo: { vi: "Góc nhìn này không ai chụp được: dựng minh hoạ từ ảnh", en: "No one can photograph this angle: illustration built from the photo" },
     morph: { vi: "Dựng theo loại thiên thể, minh hoạ", en: "Built from the object's type, illustration" },
     volume: { vi: "Ảnh thật · dựng lại 3D (minh hoạ)", en: "Real photo · rebuilt in 3D (illustrative)" },
-    svl: { vi: "Mô hình thể tích 3D (theo nghiên cứu)", en: "3D volumetric model (research-based)" },
+    soul: { vi: "Màu và vân khí từ ảnh thật, chiều sâu minh hoạ", en: "Colours & filaments from real photo, illustrative depth" },
   };
   const VOL_VS = `
     attribute vec3 aColor; attribute float aSize, aAlpha; uniform float uH, uMaxPx, uOpacity; varying vec4 vC;
@@ -1019,10 +1019,10 @@
       if (!cur) return;
       if (cur.abort) cur.abort.abort();
       for (const i of [cur.imgM, cur.imgL]) if (i && !i.complete) { i.onload = i.onerror = null; i.src = ""; }
-      if (cur.svlObj) {
-        root.remove(cur.svlObj.group);
-        cur.svlObj.dispose();
-        cur.svlObj = null;
+      if (cur.soulObj) {
+        root.remove(cur.soulObj.group);
+        cur.soulObj.dispose();
+        cur.soulObj = null;
       }
       drop(cur.meshes);
       drop(cur.points);
@@ -1035,26 +1035,24 @@
       gen++;
       const item = photos && obj ? photos.get(obj.id) : null;
       const shape = obj && obj.majAx ? { fw: obj.majAx / 0.88, fh: obj.majAx / 0.88, morph: { maj: obj.majAx, min: obj.minAx, pa: obj.pa } } : { fw: 1, fh: 1, morph: null };
-      const state = (cur = { gen, id: obj ? String(item ? item.id : obj.id) : "", item, g: geometry(item || shape), kind: item ? item.depth : "cloud", meshes: [], points: [], volume: [], svlObj: null, svlCam: null, vm: 0, near: null, level: null, morph: false, shownAt: null, sharp: null, sharpAt: null });
+      const state = (cur = { gen, id: obj ? String(item ? item.id : obj.id) : "", item, g: geometry(item || shape), kind: item ? item.depth : "cloud", meshes: [], points: [], volume: [], soulObj: null, vm: 0, near: null, level: null, morph: false, shownAt: null, sharp: null, sharpAt: null });
       let ready = Promise.resolve();
-      const svlApi = global.SkyNebulaVol;
-      const svlId = String((item && item.id) || (obj && obj.id) || "").toUpperCase();
-      if (svlApi && svlApi.hasVolume && svlApi.hasVolume(svlId)) {
-        state.kind = "svl";
-        state.svlCam = new THREE.PerspectiveCamera();
-        const volBase = base.replace(/dso\/?$/, "nebula/");
-        ready = svlApi.loadVolume(svlId, { base: volBase, low: !!opt.lowTier })
-          .then((svl) => {
+      const soulApi = global.SkyNebulaSoul;
+      const soulId = String((item && item.id) || (obj && obj.id) || "").toUpperCase();
+      if (soulApi && soulApi.hasSoul && soulApi.hasSoul(soulId)) {
+        state.kind = "soul";
+        const soulBase = base.replace(/dso\/?$/, "nebula/soul/");
+        ready = soulApi.loadSoulData(soulId, { base: soulBase })
+          .then((sd) => {
             if (state.gen !== gen) return false;
-            const vo = svlApi.createVolumeObject(THREE, svl, { low: !!opt.lowTier, pxHeight: size.y || 768 });
-            root.add(vo.group);
-            state.svlObj = vo;
+            const so = soulApi.createSoulObject(THREE, sd, { low: !!opt.lowTier });
+            root.add(so.group);
+            state.soulObj = so;
             state.level = "l";
             return true;
           })
           .catch(() => {
             if (state.gen !== gen) return false;
-            // Honest fallback if volume file missing offline: flat photo + limited angle
             state.kind = item ? item.depth : "cloud";
             if (item) {
               const e = remember(state.id);
@@ -1062,7 +1060,7 @@
             }
             return false;
           });
-        return { id: state.id, src: "svl", depth: "svl", maxAngle: 180, band: item ? item.band : null, heroRot: 0, credit: credit(item), ready };
+        return { id: state.id, src: "soul", depth: "soul", maxAngle: 180, band: item ? item.band : null, heroRot: 0, credit: credit(item), ready };
       }
       if (!item || (item.depth !== "flat" && obj.sub)) morphParticles(state, obj); // at once
       if (item) {
@@ -1085,13 +1083,13 @@
     const angleOf = (d) => Math.acos(Math.min(1, Math.max(-1, d.z / (Math.hypot(d.x, d.y, d.z) || 1)))) / DEG;
 
     function limitToward(camDir) {
-      if (cur && cur.kind === "svl") return 180;
+      if (cur && cur.kind === "soul") return 180;
       const side = Math.hypot(camDir.x, camDir.y);
       return cur.kind === "disc" && cur.item && side > 1e-6 ? discLimit(camDir.x / side, camDir.y / side, cur.g) : limitOf(cur.kind);
     }
 
     function settle(camDir, dt) {
-      if (cur && cur.kind === "svl") return camDir;
+      if (cur && cur.kind === "soul") return camDir;
       const raw = angleOf(camDir);
       // Close up (the volume's range): free orbit, no spring. Before the first update the range is not known yet:
       // no spring either, so the home view never twitches on its first frame.
@@ -1107,18 +1105,14 @@
     function update(t, camDir, proj, nightVis) {
       if (!cur) return null;
       const len = Math.hypot(camDir.x, camDir.y, camDir.z) || 1;
-      if (cur.kind === "svl") {
+      if (cur.kind === "soul") {
         root.quaternion.identity();
         root.scale.setScalar(radius);
-        const D = opt.trueDistance ? Math.max(0.01, len / radius) : len > 1.5 * radius ? len / radius : DISTANCE;
-        if (cur.svlObj && cur.svlCam) {
-          cur.svlCam.position.set(camDir.x, camDir.y, camDir.z);
-          if (cur.svlCam.parent !== group) {
-            cur.svlCam.position.applyMatrix4(group.matrixWorld);
-          }
-          cur.svlObj.update(cur.svlCam, opt.reducedMotion ? 0 : t, size.y || 768, nightVis);
+        if (cur.soulObj) {
+          const pxH = (typeof global.innerHeight === "number" ? global.innerHeight : 768);
+          cur.soulObj.update(opt.reducedMotion ? 0 : t, camDir, pxH, !!nightVis, 0.016);
         }
-        return { angle: angleOf(camDir), level: cur.level, label: LABEL.svl, volumeMix: 1, maxAngle: 180, D, fill: fillOf(D, proj) };
+        return { angle: angleOf(camDir), level: cur.level, label: LABEL.soul, volumeMix: 1, maxAngle: 180, D: len / radius, fill: fillOf(len / radius, proj) };
       }
       // opt.trueDistance: camDir is always the real camera position (no reset to DISTANCE when close).
       const D = opt.trueDistance ? Math.max(0.01, len / radius) : len > 1.5 * radius ? len / radius : DISTANCE;

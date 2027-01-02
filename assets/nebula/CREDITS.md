@@ -1,20 +1,25 @@
-# Volumetric 3D Nebulae (`assets/nebula/`, SKY-257)
+# 3-Layer Photo-Faithful 3D Nebulae (`assets/nebula/soul/`, `SKY-263`)
 
-These nebulae are **true 3D volumetric models** stored as binary emission + dust grids (`.vol`, uncompressed RGBA8 `uint8` 3D arrays with square-root encoding to preserve faint gas). **No photograph is projected onto any surface.** Real ESO / NASA / ESA / CSA / STScI imagery (credited in `assets/dso/CREDITS.md`) is used strictly as color/silhouette reference from Earth's viewing direction.
+These 6 nebulae replace the removed procedural `SVL1` `.vol` volumes with a **3-layer photo-faithful engine** (`assets/nebula/soul.js`):
+1. **Gas relief mesh(es)** — perspective-compensated from Earth's vantage (`+Z`) so the integrated silhouette & colours match the real telescope photograph, fading smoothly at grazing angles into Layer 2.
+2. **Fine micro-particles** — `160k–200k` (desktop) / `50k–62k` (mobile) pixel-colored motes sampled deterministically via CDF luminance + Sobel edge magnitude (concept inspired by `vawe.dev/blog/image-points`). Clamped tiny (`1.0–2.6 px`) so close-ups shimmer like stardust rather than puffy blobs.
+3. **Real extracted starfield (`NST1`)** — up to `3,200` stars extracted directly from the real photograph with de-backgrounded RGB colours, spread across 3D parallax depths and attenuated behind dark molecular pillars/dust lanes.
 
-> **Provenance note:** Earth-view colors and major silhouette proportions are informed by measured telescope imagery (`observed`), while **line-of-sight 3D depth, hidden rear sides, cavities, knots, and filaments are theoretical/illustrative models** constructed from the published astrophysical studies below.
+> **Provenance note:** **"Màu và vân khí từ ảnh thật, chiều sâu minh hoạ"** / **"Colours & filaments from real photo, illustrative depth."** Line-of-sight 3D depth is modeled from the published research below (not measured parallax); non-Gaia star depths are illustrative.
 
-| Nebula | 3D Structural Reference Literature | Key 3D Geometry Modeled |
-|---|---|---|
-| **M16** (Eagle / Pillars of Creation) | McLeod et al. (2015), *MNRAS* 450, 1057 (ESO `eso1518`, VLT/MUSE); NASA/STScI 3D visualization | 3 primary sculpted dusty molecular pillars rising from an eroded molecular cloud base: **left pillar sits *behind* NGC 6611** (tip angled toward Earth, strongly front-lit), **middle & right pillars sit in *front*** (rim-lit backsides & dense foreground shadows), plus secondary detached evaporating gaseous globules (EGGs) & ionized blue `[O III]` cavity |
-| **M42** (Orion Nebula) | Wen & O'Dell (1995), *ApJ* 438, 784; O'Dell (2001) | Concave ionized blister cavity carved into OMC-1 molecular cloud, steep Bright Bar ionization ridge in foreground SE, Trapezium O-star cluster suspended in front of the glowing rose-pink H-alpha amphitheater, outer blue reflection veil, dark foreground veil dust lanes |
-| **NGC 7293** (Helix Nebula) | O'Dell, McCullough & Meixner (2004), *AJ* 128, 2339 | Multi-component inclined toroidal system: bright inner disk (`~0.52 pc`) and **misaligned outer tilted torus** (`~0.77 pc`) around a hot white dwarf, interior `[O III]` / `He II` blue-green cavity, outer red H-alpha / `[N II]` envelope, plus hundreds of radial cometary knots pointing away from the central star |
-| **M1** (Crab Nebula) | Martin, Milisavljevic & Drissen (2021), *MNRAS* 502, 1864 (CFHT/SITELLE) | Expanding **heart-shaped (cardioid)** 3D volume symmetric around the pulsar wind torus, enclosed by a lacy honeycomb network of Rayleigh-Taylor H-alpha/`[N II]`/`[S II]` outer filaments surrounding an inner cyan-blue synchrotron nebula glow and central pulsar |
-| **NGC 3372** (Carina Nebula) | Smith et al. (2000–2010), *ApJ*/*AJ* (HST Carina surveys) | Sweeping bipolar cavern walls sculpted by massive OB clusters (Trumpler 14/16 & Eta Carinae), towering dusty ionization pillars (Mystic Mountain-inspired ridge), warm golden-amber dust curtains & glowing blue-teal `[O III]` cavity |
-| **M20** (Trifid Nebula) | Rho et al. (2006) / ESO `eso0930a` (morphological & dust-lane studies) | Warm rose-pink H II emission cavity bisected/trisected by **three distinct foreground dark molecular dust lanes**, flanked by a displaced outer cool blue reflection dust cloud lit by nearby hot star |
+## Real High-Resolution Source Imagery (All CC BY 4.0)
 
-## Generation & Volume Format
-- Built with `tools/models/nebula/build_nebulae.py` (using Python + NumPy + SciPy; volumetric raytraced radiative transfer inspired by `tools/films/bake-sun-nebula.py`, with ionization fronts, rim-lighting from hot stars, dust extinction, and real shadow casting).
-- Binary format: `"SVL1"` magic header (`uint32` version, `uint16` nx, ny, nz, `float32` halfX, halfY, halfZ, `uint16` nStars, `uint16` jsonLen, UTF-8 JSON metadata with embedded 3D stars & camera-facing Earth vector `+Z`), followed by `nx * ny * nz * 4` raw `uint8` bytes (`R = emission R`, `G = emission G`, `B = emission B`, `A = dust optical density`, square-root encoded for dynamic range). **No `.gz` suffix.**
-- Budgets per file: desktop `<= 20 MB`, mobile `<= 5 MB`.
-- Shared renderer: `assets/nebula/volumetric.mjs` (WebGL2 GLSL3 volumetric raymarcher with Beer-Lambert dust extinction, blue-noise temporal/spatial jitter, procedural close-up filament detail, and 3D depth-sorted stars occluded by dust).
+| Nebula | Source Image | Credit & Licence | 3D Depth Model Reference |
+|---|---|---|---|
+| **M16** (Pillars of Creation) | [esawebb.org/images/weic2216b/](https://esawebb.org/images/weic2216b/) | NASA, ESA, CSA, STScI; J. DePasquale, A. Koekemoer, A. Pagan · **CC BY 4.0** | McLeod et al. (2015), *MNRAS* 450, 1057 (ESO `eso1518`) — left pillar behind NGC 6611, middle/right in front |
+| **M42** (Orion Nebula) | [eso.org/public/images/eso1723a/](https://www.eso.org/public/images/eso1723a/) | ESO / G. Beccari · **CC BY 4.0** | Wen & O'Dell (1995), *ApJ* 438, 784 — concave blister cavity + foreground Bright Bar ridge |
+| **M1** (Crab Nebula) | [esawebb.org/images/weic2326a/](https://esawebb.org/images/weic2326a/) | NASA, ESA, CSA, STScI · **CC BY 4.0** | Martin, Milisavljevic & Drissen (2021), *MNRAS* 502, 1864 — expanding two-shell filamentary envelope |
+| **NGC 7293** (Helix Nebula) | [eso.org/public/images/eso0907a/](https://www.eso.org/public/images/eso0907a/) | ESO · **CC BY 4.0** | O'Dell, McCullough & Meixner (2004), *AJ* 128, 2339 — inclined hollow double torus/shell |
+| **NGC 3372** (Carina Nebula) | [eso.org/public/images/eso1250a/](https://www.eso.org/public/images/eso1250a/) | ESO / VPHAS+ Consortium / CASU · **CC BY 4.0** | Smith et al. (2000–2010), HST Carina surveys — bipolar cavity + towering foreground dust walls |
+| **M20** (Trifid Nebula) | [eso.org/public/images/eso0930a/](https://www.eso.org/public/images/eso0930a/) | ESO · **CC BY 4.0** | Rho et al. (2006) / ESO `eso0930a` — emission cavity + 3 foreground dark molecular dust lanes + displaced northern blue reflection cloud |
+
+## Technical References & Licence Audit
+- `vawe.dev/blog/image-points` — concept reference for CDF luminance + Sobel edge importance sampling (re-implemented from scratch in `assets/nebula/soul.js`).
+- `profitelai/space-circle` — **MIT** (concept reference for smooth fly-through of Webb imagery).
+- `km6am/starfield3d` — **no explicit open-source licence**; **no code copied**.
+- `AstroTaj91/nebula-relief` & `orion-nebula-3d` — **not publicly indexed / no verified licence**; **no code copied**.

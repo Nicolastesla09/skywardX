@@ -1,6 +1,10 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-264-radar-hud` (CHƯA gộp vào `main`)
+## Bàn giao ngày 02/01/2027 · Đã gộp vào `main` (`SKY-261`, `SKY-262`, `SKY-263`, `SKY-264`)
+
+Theo yêu cầu của chủ dự án ("đẩy lên main đi"), cả `feat/sky-263-nebula-soul` (`b5258c3`) và `feat/sky-264-radar-hud` (`033d706`, gồm sẵn `feat/sky-261-detail-card` + `feat/sky-262-unified-zoom`) đã được gộp sạch vào `main`.
+
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-264-radar-hud`
 
 **Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `e1e2219`). Nhánh này tạo từ `origin/feat/sky-262-unified-zoom` (`04e9e5e`) và đã gộp `origin/feat/sky-261-detail-card` (`f51a916`).
 
@@ -110,6 +114,39 @@
   - Ở `Pluto` tiếng Việt, tiêu đề vẫn ghép `"Pluto — Sao Diêm Vương"` do `objTitleWithId()` tự nối mã ID tiếng Anh trước tên tiếng Việt.
   - Trong `after-1366x768-sgr-a.png`, thẻ gợi ý thao tác nổi ở đỉnh khung 3D chồng nhẹ lên dòng tiêu đề của `#detail-sheet`.
   - Chưa thử trực tiếp trên điện thoại thật.
+
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-263-nebula-soul`
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `e1e2219`). Chỉ đẩy lên `origin/feat/sky-263-nebula-soul`.
+
+### Bước 0 (commit `ea7207a`)
+- Trả cả 6 tinh vân (`M16`, `M42`, `M1`, `NGC7293`, `NGC3372`, `M20`) về đường vẽ từ ảnh tại commit `4a59733` trên `assets/dso-render.js`, `assets/nebula/nebula.js`, `assets/starflight/universe.mjs`, `nebula.html`.
+- Gỡ sạch `assets/nebula/*.vol` (66 MB), `volumes.json`, `volumetric.mjs`, `tools/models/nebula/build_nebulae.py`, `tests/sky-257-nebula.test.mjs`, và bỏ khỏi `index.html`, `sw.js`, `tools/build-packs.mjs`.
+
+### `SKY-263` — Tinh vân có hồn (3 lớp từ ảnh thật CC BY 4.0)
+- **Tệp mới/sửa:** `tools/nebula/bake_soul.py`, `assets/nebula/soul.js`, `assets/nebula/soul/{M16,M42,M1,NGC7293,NGC3372,M20}-{gas.webp,depth.webp,stars.bin}`, `assets/nebula/CREDITS.md`, `assets/nebula/nebula.js`, `nebula.html`, `assets/dso-render.js`, `assets/starflight/universe.mjs`, `index.html`, `sw.js`, `tests/sky-263-nebula-soul.test.mjs`, `docs/verification/sky-263/`.
+- **Ảnh gốc thật CC BY 4.0:** `M16` (ESA/Webb `weic2216b`), `M1` (ESA/Webb `weic2326a`), `M42` (ESO `eso1723a`), `NGC7293` (ESO `eso0907a`), `NGC3372` (ESO `eso1250a`), `M20` (ESO `eso0930a`). **Tổng dung lượng cả 6 tinh vân: ~2,2 MB** (nhẹ hơn ~30× so với 66 MB `.vol`).
+- **Kiến trúc 3 lớp (`assets/nebula/soul.js`):**
+  1. **Khí relief 3D mượt:** bù phối cảnh từ hướng Trái Đất (`+Z`) để khớp bóng & màu ảnh thật; làm mượt cạnh dốc (`vSlope`) và mờ dần sang lớp hạt khi xoay ngang (`angleFade`) nên không còn khe xếp bìa hay tam giác nhọn.
+  2. **Hạt khí/bụi mịn (`175k–210k` PC / `54k–62k` điện thoại):** lấy mẫu tất định theo CDF độ sáng + biên Sobel (học ý tưởng `vawe.dev/blog/image-points`, viết mới từ đầu); cỡ điểm kẹp mảnh `1.0–2.6 px` (không phình đốm tròn to khi bay sát); tự giảm `drawRange` khi FPS tụt.
+  3. **Sao thật đa chiều sâu (`NST1`, `3.200` sao tách từ ảnh + `2.400` sao quầng cầu 360°):** tắt hộp chữ nhật sao ở 90°, che mờ sao sau trụ bụi/làn bụi bằng `depth.webp` kênh B. Chưa khớp được Gaia trực tiếp nên đánh dấu trung thực là minh hoạ.
+- **Nhãn nguồn trung thực:** `"Màu và vân khí từ ảnh thật, chiều sâu minh hoạ."` (kèm giữ câu tương thích `tests/nebula.test.mjs`).
+- **Kiểm tra giấy phép kho tham khảo:** `profitelai/space-circle` (MIT, tham khảo ý tưởng); `km6am/starfield3d` (không rõ giấy phép — **không** chép mã); `AstroTaj91/nebula-relief` & `orion-nebula-3d` (không tìm thấy công khai — **không** chép mã).
+- **Hiệu năng & lỗi trên GPU thật (`RTX 3050 D3D11`):** **60 FPS** với `M16` (`210.000` hạt + `5.600` sao), `ERRORS: 0 []`, video bay xuyên `docs/verification/sky-263/M16-flythrough.webm` (~4,1 MB).
+- **Phản biện độc lập:**
+  - **Pass #1:** `0/14 >= 8/10` (viền cắt bầu dục/tròn cứng, màu phấn cháy sáng, vỏ `M1`/`NGC7293` tách `()`/`||` ở 90°, mặt tam giác lộ ở `M16-closeup`, khung sao chữ nhật 90°). Đã sửa toàn bộ.
+  - **Pass #2:** `NGC7293-earth-front.png` đạt **`8,1/10`**, `M42` `7,3`, `M16-closeup` `7,2`, `M1` & `M16-ui` `7,0`. Hết hẳn góc tam giác nhọn; còn lại hộp sao dọc `M16`/`M20`, cạnh cắt nhẹ trên `NGC3372`/`M20`/`M1`, và cháy sáng nhẹ `NGC3372`/`M20`. **Đã vá tiếp lượt cuối** (`extraHalo: 2400`, bo sao tròn theo `min(uHalf.x, uHalf.y)`, viền hữu cơ sóng `nOrg`, hạ phơi sáng `NGC3372`/`M20`, tăng mật độ cầu nối lõi 3D `0.56` cho `M1`/`NGC7293`) và mở ảnh xác nhận bằng mắt.
+- **Verification Gate (`AGENTS.md` §7):**
+  - `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/sky-263-nebula-soul.test.mjs`: **37/37 qua**; `tests/nebula.test.mjs` + `sky-263-nebula-soul.test.mjs`: **5/5 qua**.
+  - `node --test tests/*.test.mjs`: **1.101/1.104 qua** trước khi vá nhãn `nebula.js` (nay `nebula.test.mjs` đã qua, chỉ còn 2 lỗi CRLF Windows cục bộ trên `tests/packs.test.mjs`).
+  - `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+  - `cd mobile && npm ci --no-audit --no-fund && npm test && npm run build`: **10/10 qua**, build exit `0`.
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - `M42` (`eso1723a`) còn vết hõm/quầng sao xanh ở góc trái dưới và vài chấm vòng đỏ nhỏ do tách sao thuần NumPy không có trọng số ML (`StarNet++`/`nox`).
+  - Chưa chạy được `nox` hay `starrem2k13` (máy không có TensorFlow/PyTorch weights; đã dùng thuật toán sigma-clipping đa tỷ lệ NumPy tự viết trong Blender 5.3).
+  - Chưa đối chiếu chéo danh mục sao Gaia DR3 trực tuyến cho các sao cụ thể trong khung `M16`/`M42`; chiều sâu sao hiện ghi rõ là minh hoạ.
+  - Chưa chạy Critic Pass #3 sau lượt vá viền hữu cơ/sao tròn 360°/phơi sáng cuối cùng (đã tự mở 6 ảnh kiểm tra).
+  - Chưa thử trên điện thoại thật (FPS với `54k–62k` hạt, nhiệt, bộ nhớ WebView).
 
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-259-camera` (CHƯA gộp vào `main`)
 

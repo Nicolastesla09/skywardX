@@ -20,9 +20,9 @@ function need(global, src) {
 export async function universe(canvas, ship, low, warn) {
   await Promise.all([
     need(() => K.map, "./assets/films/hd.js"),
-    need(() => window.SkyNebulaVol, "./assets/nebula/volumetric.mjs"),
     need(() => window.SkyPhysicsCore, "./assets/physics-core.js"),
-    need(() => window.SkyBlackHoleShaders, "./assets/blackhole-shaders.js")
+    need(() => window.SkyBlackHoleShaders, "./assets/blackhole-shaders.js"),
+    need(() => window.SkyNebulaSoul, "./assets/nebula/soul.js")
   ]);
   if (low && K.tier > 1) K.tier = 1;
   const film = new K.Camera(canvas, low);
@@ -52,20 +52,21 @@ export async function universe(canvas, ship, low, warn) {
     on: true, over: veilScene,
     draw(renderer, camera, target, t) { cloud.draw(renderer, camera, target, t); veil.uPic.value = cloud.lay.uPic.value; }
   };
-  let loaded = null, loading = null, stars = null, svlObj = null, failed = null;
+  let loaded = null, loading = null, stars = null, failed = null, soulNeb = null;
   function prepare(body) {
     if (body === loaded || body === loading || body === failed) return;
     loading = body;
     track((async () => {
       try {
-        const V = window.SkyNebulaVol;
-        if (V && V.hasVolume(body.id)) {
-          const svl = await V.loadVolume(body.id, { base: "./assets/nebula/", low: tier === 0 });
+        const SA = window.SkyNebulaSoul;
+        if (SA && SA.hasSoul(body.id)) {
+          const sd = await SA.loadSoulData(body.id, { base: "./assets/nebula/soul/" });
           if (loading !== body) return;
-          if (svlObj) { worlds.scene.remove(svlObj.group); svlObj.dispose(); svlObj = null; }
+          if (soulNeb) { worlds.scene.remove(soulNeb.group); soulNeb.dispose(); soulNeb = null; }
           if (stars) { worlds.scene.remove(stars); stars.geometry.dispose(); stars.material.dispose(); stars = null; }
-          svlObj = V.createVolumeObject(T, svl, { low: tier === 0, linearOut: true, pxHeight: film.H });
-          worlds.scene.add(svlObj.group);
+          soulNeb = SA.createSoulObject(T, sd, { low: tier === 0 });
+          soulNeb.group.renderOrder = 1;
+          worlds.scene.add(soulNeb.group);
           loaded = body;
           return;
         }
@@ -73,8 +74,8 @@ export async function universe(canvas, ship, low, warn) {
         image.src = "./assets/dso/" + body.id + "-m.webp";
         await image.decode();
         if (loading !== body) return;
+        if (soulNeb) { worlds.scene.remove(soulNeb.group); soulNeb.dispose(); soulNeb = null; }
         const block = cloud.build(r, image, body.cloud);
-        if (svlObj) { worlds.scene.remove(svlObj.group); svlObj.dispose(); svlObj = null; }
         if (stars) { worlds.scene.remove(stars); stars.geometry.dispose(); stars.material.dispose(); }
         stars = window.NebulaCloud.stars(cloud, block, body.cloud);
         stars.renderOrder = 1;
@@ -93,20 +94,25 @@ export async function universe(canvas, ship, low, warn) {
       const u = ship.to(p, offset).length() / p.unit;
       if (u < units) { units = u; body = p; }
     }
-    const useSvl = !!(body && window.SkyNebulaVol && window.SkyNebulaVol.hasVolume(body.id));
-    const fade = (cloud || useSvl) && units < 10 ? smoothstep(10, 5.5, units) * (1 - smoothstep(.2, .5, beta)) : 0;
+    const useSoul = !!(body && window.SkyNebulaSoul && window.SkyNebulaSoul.hasSoul(body.id));
+    const fade = (cloud || useSoul) && units < 10 ? smoothstep(10, 5.5, units) * (1 - smoothstep(.2, .5, beta)) : 0;
     if (fade > 0) prepare(body); else failed = null;
     const on = fade > .001 && loaded === body;
-    scene.gas = on && !useSvl ? gas : null;
+    if (useSoul && soulNeb) {
+      scene.gas = null;
+      soulNeb.group.visible = on;
+      if (on) {
+        cam.position.copy(ship.to(body, offset)).divideScalar(-body.unit);
+        soulNeb.update(performance.now() * 0.001, cam.position, film.H, false, 0.016);
+      } else cam.position.set(0, 0, 0);
+      return on ? fade : 0;
+    }
+    scene.gas = on ? gas : null;
     if (on) {
       veil.uFade.value = fade;
       cam.position.copy(ship.to(body, offset)).divideScalar(-body.unit);
     } else cam.position.set(0, 0, 0);
-    if (svlObj) {
-      svlObj.group.visible = on && useSvl;
-      if (svlObj.group.visible) svlObj.update(cam, performance.now() / 1000, film.H, 0);
-    }
-    if (stars) { stars.visible = on && !useSvl; stars.material.uniforms.uPx.value = film.H * fade; }
+    if (stars) { stars.visible = on; stars.material.uniforms.uPx.value = film.H * fade; }
     return on ? fade : 0;
   }
 

@@ -5860,6 +5860,7 @@
       catch (e) { S.craft.pts.visible = false; S.craft.out.n = 0; S.craftList = null; }
     }
     engine.renderer.render(S.scene, cam);
+    if (global.SkyRadarHud && global.SkyRadarHud.syncNow) global.SkyRadarHud.syncNow("system3d");
     if (S.craft && S.craftList) { try { craftLayerProject(THREE, S.craft, S.craftList, cam, cw, ch, 0); } catch (e) { S.craft.out.n = 0; } }
     else if (S.craft) S.craft.out.n = 0;
 
@@ -7406,6 +7407,7 @@
       if (ck.bhActive) { adaptPixelRatio(); engine.orbPerfActive = true; }
 
       engine.renderer.render(ck.scene, ck.cam);
+      if (global.SkyRadarHud && global.SkyRadarHud.syncNow) global.SkyRadarHud.syncNow("cockpit3d");
       return;
     }
 
@@ -7581,6 +7583,7 @@
       engine.orbPerfActive = true;
 
       engine.renderer.render(orb.scene, orb.cam);
+      if (global.SkyRadarHud && global.SkyRadarHud.syncNow) global.SkyRadarHud.syncNow("orbit3d");
       if (orb.craft && orb.craftList) { try { craftLayerProject(THREE, orb.craft, orb.craftList, orb.cam, cw, ch, 1); } catch (e) { orb.craft.out.n = 0; } }
       else if (orb.craft) orb.craft.out.n = 0;
     }
@@ -8177,24 +8180,32 @@
     engine.ready = false;
   };
 
-  /* SKY-267: Real projected screen center & radius (CSS px inside #sky-stage) for Radar HUD across all 3 modes */
+  /* SKY-267 / SKY-273: Unified exact projected screen center & TRUE body-globe radius (CSS px inside #sky-stage)
+     across orbit3d, cockpit3d, system3d — NO corona inflation, NO Saturn padMul mismatch, NO zoomedIn snap! */
+  const DSO_RIM_SCALE = { M42: 0.78, M16: 0.85, M31: 0.92 };
   engine.getOrbitScreenBounds = function (extent) {
     const THREE = global.THREE, o = engine.orbit;
     const st = global.document && global.document.getElementById("sky-stage");
     const cw = (st && st.clientWidth) || global.innerWidth || 1;
     const ch = (st && st.clientHeight) || global.innerHeight || 1;
-    if (!THREE || !o || !o.cam) return { cx: cw * 0.5, cy: ch * 0.5, objR: 80, visible: true, zoomedIn: false };
+    if (!THREE || !o || !o.cam) return { cx: cw * 0.5, cy: ch * 0.5, objR: 80, D: 5, visible: true };
     o.cam.updateMatrixWorld(true);
-    const dist = Math.max(1.03, o.cam.position.length());
-    const tId = (engine.lastParams && engine.lastParams.orbitTargetObj && engine.lastParams.orbitTargetObj.id) || "";
-    const tType = (engine.lastParams && engine.lastParams.orbitTargetObj && engine.lastParams.orbitTargetObj.type) || "";
-    const padMul = tId === "Saturn" ? 1.32 : ((tId === "Sun" || tType === "star") ? 1.32 : 1.0);
-    const ext = Math.max(0.2, (Number(extent) || 1.0) * padMul);
+    const dist = Math.max(0.05, o.cam.position.length());
+    const tObj = (engine.lastParams && engine.lastParams.orbitTargetObj) || {};
+    const tId = String(tObj.id || "");
+    const tType = String(tObj.type || "");
+    const isBh = !!(o.bhActive || tType === "blackhole");
+    const dsoS = DSO_RIM_SCALE[tId];
+    // Planets, Sun, stars use TRUE globe radius 1.0 (rings reported separately as ringOuterR for Saturn!).
+    // Black holes frame the photon shadow / inner lensing ring (~1.08) instead of outer flared disk!
+    const bodyRad = isBh ? 1.08 : (dsoS ? dsoS : 1.0);
     const v = new THREE.Vector3(0, 0, 0).project(o.cam);
     const focalPx = (ch * 0.5) / Math.tan((o.cam.fov * 0.5) * Math.PI / 180);
-    const sinA = Math.min(0.995, ext / Math.max(ext + 0.02, dist));
+    const D = dist / Math.max(0.01, bodyRad);
+    const sinA = D > 1.005 ? Math.min(0.999, 1.0 / D) : 0.999;
     const objR = Math.tan(Math.asin(sinA)) * focalPx;
-    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, visible: v.z < 1 && v.z > -1, zoomedIn: dist < Math.max(1.9, (Number(extent) || 1.0) * 1.65) };
+    const ringOuterR = tId === "Saturn" ? Math.tan(Math.asin(Math.min(0.999, 2.25 / Math.max(2.26, dist)))) * focalPx : 0;
+    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, ringOuterR, D, visible: v.z < 1 && v.z > -1 };
   };
 
   engine.getCockpitScreenBounds = function (bodyId) {
@@ -8202,20 +8213,22 @@
     const st = global.document && global.document.getElementById("sky-stage");
     const cw = (st && st.clientWidth) || global.innerWidth || 1;
     const ch = (st && st.clientHeight) || global.innerHeight || 1;
-    if (!THREE || !ck || !ck.cam || !ck.heroGroup || !ck.heroGroup.visible) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, visible: false, zoomedIn: false };
+    if (!THREE || !ck || !ck.cam || !ck.heroGroup || !ck.heroGroup.visible) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, D: 99, visible: false };
     ck.cam.updateMatrixWorld(true);
     const pos = new THREE.Vector3();
     ck.heroGroup.getWorldPosition(pos);
     const dist = Math.max(0.05, ck.cam.position.distanceTo(pos));
     const id = String(bodyId || "");
-    const tType = (engine.lastParams && engine.lastParams.ckTargetObj && engine.lastParams.ckTargetObj.type) || "";
-    const ringMul = id === "Saturn" ? 2.42 : ((id === "Sun" || tType === "star") ? 1.28 : 1.0);
-    const rad = Math.max(0.1, (ck.heroGroup.scale.x || 1.0) * ringMul);
+    const dsoS = DSO_RIM_SCALE[id];
+    const baseRad = Math.max(0.1, ck.heroGroup.scale.x || 1.0);
+    const rad = dsoS ? baseRad * dsoS : baseRad;
     const v = pos.clone().project(ck.cam);
     const focalPx = (ch * 0.5) / Math.tan((ck.cam.fov * 0.5) * Math.PI / 180);
-    const sinA = Math.min(0.995, rad / Math.max(rad + 0.02, dist));
+    const D = dist / Math.max(0.01, rad);
+    const sinA = D > 1.005 ? Math.min(0.999, 1.0 / D) : 0.999;
     const objR = Math.tan(Math.asin(sinA)) * focalPx;
-    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, visible: v.z < 1 && v.z > -1 && objR > 4, zoomedIn: dist < rad * 1.15 };
+    const ringOuterR = id === "Saturn" ? Math.tan(Math.asin(Math.min(0.999, (baseRad * 2.25) / Math.max(baseRad * 2.26, dist)))) * focalPx : 0;
+    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, ringOuterR, D, visible: v.z < 1 && v.z > -1 && objR > 4 };
   };
 
   engine.getSystemScreenBounds = function (bodyId) {
@@ -8223,18 +8236,20 @@
     const st = global.document && global.document.getElementById("sky-stage");
     const cw = (st && st.clientWidth) || global.innerWidth || 1;
     const ch = (st && st.clientHeight) || global.innerHeight || 1;
-    if (!THREE || !S || !S.cam || !bodyId) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, visible: false, zoomedIn: false };
+    if (!THREE || !S || !S.cam || !bodyId) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, D: 99, visible: false };
     S.cam.updateMatrixWorld(true);
     const bPos = engine.getSystemBodyPos ? engine.getSystemBodyPos(bodyId) : null;
     const bRad = engine.getSystemBodyRadius ? engine.getSystemBodyRadius(bodyId) : 0;
-    if (!bPos || !(bRad > 0)) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, visible: false, zoomedIn: false };
+    if (!bPos || !(bRad > 0)) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, D: 99, visible: false };
     const pos = new THREE.Vector3(bPos[0] || bPos.x || 0, bPos[1] || bPos.y || 0, bPos[2] || bPos.z || 0);
     const dist = Math.max(1e-4, S.cam.position.distanceTo(pos));
     const v = pos.clone().project(S.cam);
     const focalPx = (ch * 0.5) / Math.tan((S.cam.fov * 0.5) * Math.PI / 180);
-    const sinA = Math.min(0.995, bRad / Math.max(bRad * 1.01, dist));
+    const D = dist / Math.max(1e-5, bRad);
+    const sinA = D > 1.005 ? Math.min(0.999, 1.0 / D) : 0.999;
     const objR = Math.tan(Math.asin(sinA)) * focalPx;
-    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, visible: v.z < 1 && v.z > -1, zoomedIn: dist < bRad * 1.9 };
+    const ringOuterR = bodyId === "Saturn" ? Math.tan(Math.asin(Math.min(0.999, (bRad * 2.25) / Math.max(bRad * 2.26, dist)))) * focalPx : 0;
+    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, ringOuterR, D, visible: v.z < 1 && v.z > -1 };
   };
 
   engine.getStats = function () {

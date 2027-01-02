@@ -200,7 +200,7 @@
       escVi: "11,2 km/s", escEn: "11.2 km/s",
       escNoteVi: "Nhanh gấp ~33 lần tốc độ âm thanh — đủ để tên lửa rời khỏi Trái Đất.",
       escNoteEn: "About 33× the speed of sound — needed to leave Earth's pull.",
-      distEarthVi: "1,00 AU (từ Mặt Trời)", distEarthEn: "1.00 AU (from Sun)",
+      distEarthVi: "1,00 AU", distEarthEn: "1.00 AU",
       distEarthNoteVi: "149,6 triệu km — đơn vị thiên văn (1 AU), ánh sáng mất 8 phút 20 giây.",
       distEarthNoteEn: "149.6 million km — 1 Astronomical Unit (8 min 20 sec light time).",
       spdVi: "29,8 km/s", spdEn: "29.8 km/s",
@@ -593,26 +593,133 @@
     }
   }
 
+  /* ---------- SKY-273: Pooled SVG & DOM rim-lock state (zero innerHTML rebuilds, zero separate rAF) ---------- */
+  const BODY_DIAM_LABELS = {
+    Sun: ["1.392.700 km", "1,392,700 km"],
+    Mercury: ["4.879 km", "4,879 km"],
+    Venus: ["12.104 km", "12,104 km"],
+    Earth: ["12.742 km", "12,742 km"],
+    Moon: ["3.474 km", "3,474 km"],
+    Mars: ["6.779 km", "6,779 km"],
+    Jupiter: ["139.820 km", "139,820 km"],
+    Saturn: ["116.460 km", "116,460 km"],
+    Uranus: ["50.724 km", "50,724 km"],
+    Neptune: ["49.244 km", "49,244 km"],
+    Pluto: ["2.377 km", "2,377 km"],
+    M42: ["~24 năm ánh sáng", "~24 ly"],
+    M16: ["~70 × 55 năm ánh sáng", "~70 × 55 ly"],
+    M31: ["~152.000 năm ánh sáng", "~152,000 ly"],
+  };
+  const rimPool = {
+    built: false,
+    ringOuter: null,
+    ringArc: null,
+    ticks: [],
+    leaders: [],
+    anchorRings: [],
+    anchorDots: [],
+    scaleEl: null,
+    scaleBar: null,
+    scaleTxt: null,
+    sizes: [],
+    safe: { left: 16, right: 1350, top: 68, bottom: 680 },
+    vis: false,
+    lastFrameMs: 0,
+    ro: null,
+    cw: 0,
+    ch: 0,
+    lastVbW: 0,
+    lastVbH: 0,
+    labelSpecsBuf: [],
+    shellEl: null,
+    detEl: null,
+    sysCardEl: null,
+    speedEl: null,
+  };
+
+  function ensureRimPool() {
+    if (rimPool.built || !state.svg || !state.root) return;
+    rimPool.built = true;
+    rimPool.ringOuter = svgEl("circle", { class: "rh-ring-outer" });
+    rimPool.ringArc = svgEl("circle", { class: "rh-ring-arc" });
+    state.svg.append(rimPool.ringOuter, rimPool.ringArc);
+    for (let deg = 0; deg < 360; deg += 15) {
+      const major = deg % 90 === 0;
+      const ln = svgEl("line", { class: major ? "rh-ring-tick-major" : "rh-ring-tick" });
+      ln._deg = deg; ln._major = major;
+      rimPool.ticks.push(ln);
+      state.svg.appendChild(ln);
+    }
+    for (let i = 0; i < 6; i++) {
+      const pl = svgEl("polyline", { class: "rh-leader" });
+      const ar = svgEl("circle", { class: "rh-anchor-ring", r: "4.5" });
+      const ad = svgEl("circle", { class: "rh-leader-dot", r: "2.3" });
+      rimPool.leaders.push(pl);
+      rimPool.anchorRings.push(ar);
+      rimPool.anchorDots.push(ad);
+      state.svg.append(pl, ar, ad);
+    }
+    const sc = global.document.createElement("div");
+    sc.className = "rh-scale-bar";
+    sc.hidden = true;
+    const line = global.document.createElement("div");
+    line.className = "rh-scale-line";
+    const txt = global.document.createElement("span");
+    txt.className = "rh-scale-txt";
+    sc.append(line, txt);
+    state.root.appendChild(sc);
+    rimPool.scaleEl = sc; rimPool.scaleBar = line; rimPool.scaleTxt = txt;
+  }
+
+  function updateSafeBounds() {
+    const stage = global.document.getElementById("sky-stage");
+    if (!stage) return;
+    const cw = stage.clientWidth || global.innerWidth || 1366;
+    const ch = stage.clientHeight || global.innerHeight || 768;
+    rimPool.cw = cw; rimPool.ch = ch;
+    const portrait = cw <= 520;
+    const shortLand = cw > ch && ch <= 480;
+    const left = portrait ? 10 : (shortLand ? 12 : 18);
+    const right = cw - ((!portrait && !shortLand && cw >= 640) ? 132 : (portrait ? 10 : 12));
+    // Portrait clears right-side Galactic/Tools button stack; bottom clears Speed pill + bottom bar!
+    const top = portrait ? 186 : (shortLand ? 48 : 66);
+    const bottom = ch - (portrait ? 196 : (shortLand ? 78 : 108));
+    rimPool.safe = { left, right, top, bottom };
+  }
+
+  function measureCalloutSizes() {
+    if (!state.calloutsWrap) return;
+    const btns = state.calloutsWrap.children;
+    rimPool.sizes = [];
+    for (let i = 0; i < btns.length; i++) {
+      const b = btns[i];
+      rimPool.sizes.push({ w: Math.max(96, b.offsetWidth || 124), h: Math.max(38, b.offsetHeight || 42) });
+    }
+  }
+
   function buildCallouts(obj, lang) {
     const isShortLand = global.innerHeight <= 400 && global.innerWidth > global.innerHeight;
     const isPortrait = global.innerWidth <= 520;
-    const maxItems = isShortLand ? 2 : (isPortrait ? 4 : 6);
+    const maxItems = (isShortLand || isPortrait) ? 4 : 6;
     state.metrics = buildRadarMetrics(obj, lang).slice(0, maxItems);
     state.calloutsWrap.innerHTML = "";
     state.metrics.forEach((m) => {
       const btn = global.document.createElement("button");
       btn.type = "button";
-      btn.className = "rh-callout";
+      btn.className = "rh-callout rh-minimal";
       btn.dataset.key = m.key;
       btn.setAttribute("aria-expanded", "false");
       btn.setAttribute("aria-label", `${m.label}: ${m.value}${m.note ? ". " + m.note : ""}`);
       const lbl = global.document.createElement("span");
       lbl.className = "rh-callout-lbl";
       lbl.textContent = m.label;
+      const rule = global.document.createElement("span");
+      rule.className = "rh-callout-rule";
+      rule.setAttribute("aria-hidden", "true");
       const val = global.document.createElement("span");
       val.className = "rh-callout-val";
       val.textContent = m.value;
-      btn.append(lbl, val);
+      btn.append(lbl, rule, val);
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         setActiveMetric(m.key);
@@ -620,41 +727,31 @@
       state.calloutsWrap.appendChild(btn);
     });
     if (state.activeKey) setActiveMetric("");
-  }
-
-  function getStageObstacles(stage) {
-    const out = [];
-    if (!stage) return out;
-    const sr = stage.getBoundingClientRect();
-    const ids = ["sys-card", "sky-right-rail", "sky-hud-left", "cockpit-controls", "orbit-controls", "system-controls", "spin-ctl"];
-    for (const id of ids) {
-      const el = global.document.getElementById(id);
-      if (!el || el.hidden || el.classList.contains("hidden")) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 2 || r.height < 2) continue;
-      out.push({ left: r.left - sr.left, top: r.top - sr.top, right: r.right - sr.left, bottom: r.bottom - sr.top });
-    }
-    return out;
+    measureCalloutSizes();
   }
 
   function renderFrame() {
     if (!state.hooks || !state.root) return;
-    const shell = global.document.getElementById("phone-shell");
+    const t0 = (global.performance && performance.now) ? performance.now() : 0;
+    ensureRimPool();
+    const doc = global.document;
+    const shell = rimPool.shellEl || (rimPool.shellEl = doc.getElementById("phone-shell"));
+    const detEl = rimPool.detEl || (rimPool.detEl = doc.getElementById("detail-sheet"));
+    const sysCardEl = rimPool.sysCardEl || (rimPool.sysCardEl = doc.getElementById("sys-card"));
     const immersive = !!(shell && shell.classList.contains("immersive"));
-    const detEl = global.document.getElementById("detail-sheet");
     const detOpen = !!(detEl && !detEl.classList.contains("hidden"));
-    const sysCardEl = global.document.getElementById("sys-card");
     const sysCardOpen = !!(sysCardEl && !sysCardEl.hidden && !sysCardEl.classList.contains("hidden"));
-    const portrait = (global.innerWidth || 0) <= 520;
+    const portrait = (rimPool.cw || global.innerWidth || 0) <= 520;
     const active = !immersive && state.hooks.isActive();
 
-    if (global.document.body) global.document.body.classList.toggle("rh-detail-open", detOpen && !immersive);
+    if (doc.body && doc.body.classList.contains("rh-detail-open") !== (detOpen && !immersive)) {
+      doc.body.classList.toggle("rh-detail-open", detOpen && !immersive);
+    }
     if (!active || (portrait && (detOpen || sysCardOpen))) {
       state.root.hidden = true;
       state.lastTargetId = "";
-      if (global.document.body) {
-        global.document.body.classList.remove("rh-explain-open");
-      }
+      rimPool.vis = false;
+      if (global.document.body) global.document.body.classList.remove("rh-explain-open");
       if (immersive && state.activeKey) setActiveMetric("");
       return;
     }
@@ -663,185 +760,151 @@
     const en = lang === "en";
     if (!obj) { state.root.hidden = true; return; }
 
-    const stage = global.document.getElementById("sky-stage");
-    const cw = (stage && stage.clientWidth) || global.innerWidth;
-    const ch = (stage && stage.clientHeight) || global.innerHeight;
+    if (!rimPool.cw || !rimPool.ch) updateSafeBounds();
+    const cw = rimPool.cw || global.innerWidth || 1366;
+    const ch = rimPool.ch || global.innerHeight || 768;
 
-    // Read REAL projected screen center & radius from 3D engine (for orbit3d, cockpit3d arrived, system3d)
+    // REAL projected screen center & radius from 3D engine (SAME camera matrix just rendered!)
     const proj = typeof state.hooks.getProjection === "function" ? state.hooks.getProjection() : null;
-    if (proj && proj.visible === false) {
-      state.root.hidden = true;
-      return;
-    }
-    let cx = cw * 0.5;
-    let cy = ch * 0.5;
-    let objR;
-    let zoomedIn = false;
+    if (proj && proj.visible === false) { state.root.hidden = true; return; }
+    let cx = cw * 0.5, cy = ch * 0.5, objR;
+    let camD = 5.0;
     if (proj && Number.isFinite(proj.cx) && Number.isFinite(proj.cy) && Number.isFinite(proj.objR)) {
-      cx = proj.cx;
-      cy = proj.cy;
-      objR = Math.max(12, proj.objR);
-      zoomedIn = !!proj.zoomedIn && !portrait;
+      cx = proj.cx; cy = proj.cy; objR = Math.max(0, proj.objR);
+      if (Number.isFinite(proj.D)) camD = proj.D;
     } else {
-      const dist = Math.max(1.03, Number(state.hooks.getOrbitDist()) || 3.2);
+      const dist = Math.max(1.001, Number(state.hooks.getOrbitDist()) || 3.2);
       const extent = Number(state.hooks.getExtent()) || 1.0;
       const fovRad = 46 * Math.PI / 180;
       const focalPx = (ch * 0.5) / Math.tan(fovRad * 0.5);
-      const sinA = Math.min(0.995, extent / Math.max(extent + 0.02, dist));
+      camD = dist / Math.max(0.01, extent);
+      const sinA = Math.min(0.999, extent / Math.max(extent + 0.002, dist));
       objR = Math.tan(Math.asin(sinA)) * focalPx;
-      zoomedIn = dist < Math.max(1.9, extent * 1.85) && !portrait;
     }
+
+    const RL = global.SkyRimLayout;
+    const visInfo = RL ? RL.updateRimVis(rimPool.vis, objR, camD) : { visible: objR >= 16, alpha: objR >= 16 ? 1 : 0 };
+    rimPool.vis = visInfo.visible;
+    if (!visInfo.visible) { state.root.hidden = true; return; }
 
     const wasHidden = state.root.hidden;
     state.root.hidden = false;
-    { const ckh = global.document.getElementById("ck-hint"); if (ckh) ckh.remove(); }
+    state.root.style.opacity = visInfo.alpha.toFixed(3);
     state.root.setAttribute("aria-label", en ? `Radar info for ${state.hooks.getTitle(obj)}` : `Thông số radar của ${state.hooks.getTitle(obj)}`);
 
-    const sig = `${obj.id}:${lang}:${(global.innerHeight <= 400 && global.innerWidth > global.innerHeight) ? "s" : (portrait ? "c" : "d")}`;
+    const sig = `${obj.id}:${lang}:${(ch <= 400 && cw > ch) ? "s" : (portrait ? "c" : "d")}`;
     if (sig !== state.lastTargetId || wasHidden) {
       state.lastTargetId = sig;
       buildCallouts(obj, lang);
-      state.root.classList.remove("rh-entering");
-      void state.root.offsetWidth;
-      state.root.classList.add("rh-entering");
     }
 
-    const shortLand = cw > ch && ch <= 480;
-    const maxRingR = Math.max(54, Math.min(cw * (portrait ? 0.36 : 0.44), ch * (shortLand ? 0.34 : 0.43)));
-    const minRingR = portrait ? 62 : (shortLand ? 52 : 58);
-    const ringR = Math.max(minRingR, Math.min(maxRingR, objR * 1.12));
-    if (shortLand) zoomedIn = true;
-
-    // Draw thin graduated ring + ticks anchored to REAL screen center (cx, cy)
-    state.svg.setAttribute("viewBox", `0 0 ${cw} ${ch}`);
-    const parts = [];
-    if (!zoomedIn && !portrait) {
-      parts.push(`<circle class="rh-ring-outer" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(ringR + 7).toFixed(1)}" />`);
-      parts.push(`<circle class="rh-ring-arc" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${ringR.toFixed(1)}" />`);
-      for (let deg = 0; deg < 360; deg += 15) {
-        const a = deg * Math.PI / 180;
-        const major = deg % 90 === 0;
-        const r0 = ringR + (major ? -5 : 1);
-        const r1 = ringR + (major ? 10 : 5);
-        parts.push(`<line class="${major ? "rh-ring-tick-major" : "rh-ring-tick"}" x1="${(cx + Math.cos(a) * r0).toFixed(1)}" y1="${(cy + Math.sin(a) * r0).toFixed(1)}" x2="${(cx + Math.cos(a) * r1).toFixed(1)}" y2="${(cy + Math.sin(a) * r1).toFixed(1)}" />`);
-      }
+    // NO maxRingR clamping! Ring hugs exact projected body rim + 9px at EVERY zoom level!
+    const ringR = objR + 9;
+    if (rimPool.lastVbW !== cw || rimPool.lastVbH !== ch) {
+      rimPool.lastVbW = cw; rimPool.lastVbH = ch;
+      state.svg.setAttribute("viewBox", `0 0 ${cw} ${ch}`);
+    }
+    const ringClearR = (proj && Number.isFinite(proj.ringOuterR) && proj.ringOuterR > ringR) ? proj.ringOuterR : 0;
+    rimPool.ringOuter.setAttribute("cx", cx.toFixed(1));
+    rimPool.ringOuter.setAttribute("cy", cy.toFixed(1));
+    rimPool.ringOuter.setAttribute("r", (ringR + 6).toFixed(1));
+    rimPool.ringArc.setAttribute("cx", cx.toFixed(1));
+    rimPool.ringArc.setAttribute("cy", cy.toFixed(1));
+    rimPool.ringArc.setAttribute("r", ringR.toFixed(1));
+    for (let i = 0; i < rimPool.ticks.length; i++) {
+      const ln = rimPool.ticks[i];
+      const a = ln._deg * Math.PI / 180;
+      const r0 = ringR + (ln._major ? -4 : 1);
+      const r1 = ringR + (ln._major ? 8 : 5);
+      ln.setAttribute("x1", (cx + Math.cos(a) * r0).toFixed(1));
+      ln.setAttribute("y1", (cy + Math.sin(a) * r0).toFixed(1));
+      ln.setAttribute("x2", (cx + Math.cos(a) * r1).toFixed(1));
+      ln.setAttribute("y2", (cy + Math.sin(a) * r1).toFixed(1));
     }
 
-    // Position callouts neatly around (cx, cy), avoiding cards, right rail & bottom bars!
+    // Pure continuous branch-free label layout (ZERO zoomedIn discontinuity, ZERO per-frame allocations!)
     const n = state.metrics.length;
     const btns = state.calloutsWrap.children;
-    const topSafe = portrait ? 132 : (shortLand ? 48 : 68);
-    const botSafe = portrait ? 196 : (shortLand ? 68 : 94);
-    const sideSafe = portrait ? 10 : (shortLand ? 12 : 18);
-    const rightRailSafe = (!portrait && !shortLand && cw >= 640) ? 140 : sideSafe;
-    const obstacles = getStageObstacles(stage);
-    const bounds = { minX: sideSafe, maxX: cw - rightRailSafe, minY: topSafe, maxY: ch - botSafe };
-    const avoidFn = global.SkyOneSpace && global.SkyOneSpace.avoidObstacleRect;
+    const labelSpecs = rimPool.labelSpecsBuf;
+    labelSpecs.length = n;
+    for (let i = 0; i < n; i++) labelSpecs[i] = rimPool.sizes[i] || { w: 124, h: 42 };
+    const placed = RL
+      ? RL.layoutAll({ cx, cy, R: objR, safe: rimPool.safe, labels: labelSpecs, portrait, ringClearR })
+      : [];
 
-    const angleTables = {
-      1: [-28],
-      2: [-152, -28],
-      3: [-150, -30, 150],
-      4: [-148, -32, 148, 32],
-      5: [-150, -30, 180, 148, 32],
-      6: [-148, 180, 148, -32, 0, 32],
-    };
-    const angles = angleTables[n] || angleTables[4];
-    const placedLeft = [], placedRight = [];
-
-    for (let i = 0; i < n && i < btns.length; i++) {
-      const btn = btns[i];
-      const deg = angles[i];
-      const rad = deg * Math.PI / 180;
-      const isLeft = Math.cos(rad) < -0.05;
-      btn.classList.toggle("rh-side-left", isLeft);
-
-      const ax = cx + Math.cos(rad) * ringR;
-      const ay = cy + Math.sin(rad) * ringR;
-
-      const bw = Math.min(btn.offsetWidth || (portrait ? 126 : 156), cw * 0.44);
-      const bh = btn.offsetHeight || 44;
-      const maxSpread = portrait ? 18 : Math.min(104, cw * 0.085);
-      const lead = zoomedIn ? 14 : (shortLand ? 18 : maxSpread);
-
-      let lx, ly;
-      if (zoomedIn || shortLand) {
-        lx = isLeft ? sideSafe : (cw - rightRailSafe - bw);
-        ly = cy + Math.sin(rad) * Math.min(ch * (shortLand ? 0.25 : 0.28), ringR * 0.85) - bh * 0.5;
-      } else if (portrait) {
-        lx = isLeft ? sideSafe : (cw - sideSafe - bw);
-        ly = Math.sin(rad) < 0 ? topSafe : (ch - botSafe - bh);
-      } else {
-        const tx = cx + Math.cos(rad) * (ringR + lead);
-        const ty = cy + Math.sin(rad) * (ringR + lead);
-        lx = isLeft ? tx - bw : tx;
-        ly = ty - bh * 0.5;
+    for (let i = 0; i < 6; i++) {
+      const has = i < n && i < btns.length && i < placed.length;
+      const pl = rimPool.leaders[i], ar = rimPool.anchorRings[i], ad = rimPool.anchorDots[i];
+      if (!has) {
+        pl.setAttribute("opacity", "0");
+        ar.setAttribute("opacity", "0");
+        ad.setAttribute("opacity", "0");
+        continue;
       }
+      const p = placed[i], btn = btns[i];
+      const overBright = (portrait && ringR > cw * 0.44) || (obj.id === "SgrA" && p.side > 0);
+      if (btn._overB !== overBright) { btn._overB = overBright; btn.classList.toggle("rh-over-bright", overBright); }
+      const isLeft = !portrait && p.side < 0;
+      if (btn._isL !== isLeft) { btn._isL = isLeft; btn.classList.toggle("rh-side-left", isLeft); }
+      btn.style.transform = `translate3d(${p.lx.toFixed(1)}px, ${p.ly.toFixed(1)}px, 0)`;
 
-      lx = Math.max(sideSafe, Math.min(cw - (isLeft ? sideSafe : rightRailSafe) - bw, lx));
-      ly = Math.max(topSafe, Math.min(ch - botSafe - bh, ly));
-      if (avoidFn && !portrait) {
-        let box = { x: lx, y: ly, w: bw, h: bh };
-        for (const obs of obstacles) box = avoidFn(box, obs, bounds);
-        lx = Math.max(sideSafe, Math.min(cw - sideSafe - bw, box.x));
-        ly = Math.max(topSafe, Math.min(ch - botSafe - bh, box.y));
-      }
-      (isLeft ? placedLeft : placedRight).push({ btn, ax, ay, lx, ly, bw, bh, isLeft });
+      const ex = portrait ? p.innerX : (p.side < 0 ? p.lx + p.w : p.lx);
+      const ey = portrait ? (p.side < 0 ? p.ly + p.h : p.ly) : p.midY;
+      // Subtle backing opacity when crossing Saturn's rings so horizontal leaders stay refined
+      const ringDim = (!portrait && ringClearR > 0 && Math.abs(p.ay - cy) < objR * 0.35) ? 0.45 : 1.0;
+      pl.setAttribute("points", `${p.ax.toFixed(1)},${p.ay.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`);
+      pl.setAttribute("opacity", (p.leaderAlpha * p.anchorAlpha * ringDim).toFixed(2));
+      ar.setAttribute("cx", p.ax.toFixed(1));
+      ar.setAttribute("cy", p.ay.toFixed(1));
+      ar.setAttribute("opacity", p.anchorAlpha.toFixed(2));
+      ad.setAttribute("cx", p.ax.toFixed(1));
+      ad.setAttribute("cy", p.ay.toFixed(1));
+      ad.setAttribute("opacity", p.anchorAlpha.toFixed(2));
     }
 
-    const relaxSide = (list) => {
-      const gap = 8;
-      list.sort((a, b) => a.ly - b.ly);
-      for (let i = 1; i < list.length; i++) {
-        const prev = list[i - 1], cur = list[i];
-        if (cur.ly < prev.ly + prev.bh + gap) cur.ly = prev.ly + prev.bh + gap;
-      }
-      if (list.length) {
-        const over = list[list.length - 1].ly + list[list.length - 1].bh - (ch - botSafe);
-        if (over > 0) {
-          for (let i = list.length - 1; i >= 0; i--) {
-            list[i].ly -= over;
-            if (i > 0 && list[i - 1].ly + list[i - 1].bh + gap > list[i].ly) {
-              list[i - 1].ly = list[i].ly - list[i - 1].bh - gap;
-            }
-          }
-        }
-        if (list[0].ly < topSafe) {
-          const shift = topSafe - list[0].ly;
-          list.forEach((it) => { it.ly = Math.min(ch - botSafe - it.bh, it.ly + shift); });
-        }
-      }
-      list.forEach((it) => {
-        it.btn.style.left = `${it.lx.toFixed(1)}px`;
-        it.btn.style.top = `${it.ly.toFixed(1)}px`;
-        if (!zoomedIn && !portrait) {
-          const ex = it.isLeft ? it.lx + it.bw : it.lx;
-          const ey = it.ly + it.bh * 0.5;
-          const mx = it.isLeft ? ex + 10 : ex - 10;
-          parts.push(`<polyline class="rh-leader" points="${it.ax.toFixed(1)},${it.ay.toFixed(1)} ${mx.toFixed(1)},${ey.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" />`);
-          parts.push(`<circle class="rh-anchor-ring" cx="${it.ax.toFixed(1)}" cy="${it.ay.toFixed(1)}" r="4.5" />`);
-          parts.push(`<circle class="rh-leader-dot" cx="${it.ax.toFixed(1)}" cy="${it.ay.toFixed(1)}" r="2.2" />`);
-        }
-      });
-    };
-    relaxSide(placedLeft);
-    relaxSide(placedRight);
+    // Diameter scale bar right under body — fades smoothly as it approaches bottom controls!
+    const diamInfo = BODY_DIAM_LABELS[obj.id];
+    const barW = objR * 2;
+    const barY = cy + objR + 22;
+    const barLimit = (rimPool.ch || 768) - (portrait ? 180 : 96);
+    const barBotFade = RL ? (1 - RL.smoothstep(barLimit - 34, barLimit, barY)) : 1;
+    const fitsBar = !!(diamInfo && barW >= 48 && barW <= cw * 0.88 && barBotFade > 0.04 && barY > rimPool.safe.top + 16);
+    rimPool.scaleEl.hidden = !fitsBar;
+    if (fitsBar) {
+      rimPool.scaleEl.style.opacity = barBotFade.toFixed(2);
+      rimPool.scaleEl.style.width = `${barW.toFixed(1)}px`;
+      rimPool.scaleEl.style.transform = `translate3d(${(cx - objR).toFixed(1)}px, ${barY.toFixed(1)}px, 0)`;
+      const nextTxt = `${state.hooks.getTitle(obj)} · Ø ${diamInfo[en ? 1 : 0]}`;
+      if (rimPool.scaleTxt.textContent !== nextTxt) rimPool.scaleTxt.textContent = nextTxt;
+    } else if (rimPool.scaleTxt.textContent) {
+      rimPool.scaleTxt.textContent = "";
+    }
 
-    state.svg.innerHTML = parts.join("");
+    if (global.performance && performance.now) {
+      rimPool.lastFrameMs = +(performance.now() - t0).toFixed(3);
+    }
   }
 
-  function tick() {
+  // Called synchronously RIGHT AFTER renderer.render() in orbit3d, cockpit3d, system3d!
+  function syncNow() {
     renderFrame();
-    state.rafId = global.requestAnimationFrame(tick);
   }
 
   function attach(hooks) {
     state.hooks = hooks;
     if (!ensureDom()) return;
-    if (!state.rafId && global.requestAnimationFrame) {
-      state.rafId = global.requestAnimationFrame(tick);
+    ensureRimPool();
+    updateSafeBounds();
+    const stage = global.document.getElementById("sky-stage");
+    if (stage && typeof global.ResizeObserver === "function") {
+      rimPool.ro = new global.ResizeObserver(() => { updateSafeBounds(); measureCalloutSizes(); renderFrame(); });
+      rimPool.ro.observe(stage);
     }
-    global.addEventListener("resize", renderFrame);
+    if (global.document.fonts && global.document.fonts.ready) {
+      global.document.fonts.ready.then(() => { measureCalloutSizes(); renderFrame(); });
+    }
+    global.addEventListener("resize", () => { updateSafeBounds(); measureCalloutSizes(); renderFrame(); });
+    renderFrame();
   }
 
   /* ---------- 5. Collapsible 2-Column Thin-Ruled Profile Enhancement (#detail-sheet) ---------- */
@@ -1013,7 +1076,9 @@
     formatRs,
     buildRadarMetrics,
     attach,
+    syncNow,
     renderFrame,
+    get lastFrameMs() { return rimPool.lastFrameMs; },
     setActiveMetric,
     enhanceDetailSheet,
   };

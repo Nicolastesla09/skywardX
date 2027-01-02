@@ -1,5 +1,27 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-273-rim-lock` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Nhánh tạo từ `origin/feat/sky-267-one-space` (`a773179`) và đã gộp `origin/feat/sky-271-search-orb` (`fe3af06`, gồm sẵn `SKY-270`, merge commit `25c3b92`). Chỉ đẩy lên `origin/feat/sky-273-rim-lock`.
+
+### `SKY-273` — Vòng và nhãn thông số bám sát viền thiên thể ở mọi mức zoom
+- **Tệp mới/sửa chính:** `assets/rim-layout.js` (mới, hàm thuần không đụng DOM), `tests/sky-273-rim-layout.test.mjs` (mới), `assets/radar-hud.js`, `assets/radar-hud.css`, `assets/sky-webgl.js`, `index.html` (+1 dòng nạp script), `sw.js` (+1 dòng cache), `docs/verification/sky-273/`.
+- **Thuật toán & kiến trúc:**
+  - `assets/rim-layout.js`: chiếu tiếp tuyến ellipsoid thật (`silhouetteUnitPoints` / `projectRim` 64–96 điểm), bỏ hoàn toàn giới hạn `maxRingR` và nhánh `if (zoomedIn)` gây nhảy cục bộ, bố cục liên tục không gãy đoạn `layoutSide`/`layoutPortrait`/`layoutAll`, ngưỡng trễ `updateRimVis` (`18/14 px`, `fadeD0=1.18`, `fadeD1=1.62`), đồng nhất thứ tự trái/phải giữa màn dọc `390×844` và màn ngang `844×390`.
+  - `assets/sky-webgl.js`: thống nhất bán kính thân thật (`1.0` cho hành tinh/Mặt Trời/sao, bỏ `padMul=1.32` và `ringMul=2.42` lệch nhau giữa Bề mặt/Du hành), tách riêng `ringOuterR` cho Sao Thổ để nhãn giữa tránh vành, `Sgr A*` ôm đúng vòng photon (`1.08`), `M42/M16/M31` dùng tỉ lệ mây nhìn thấy (`0.78/0.85/0.92`).
+  - `assets/radar-hud.js` & `.css`: đồng bộ `SkyRadarHud.syncNow()` ngay sau `renderer.render()` của cả 3 chế độ (bỏ vòng `requestAnimationFrame` riêng), pool sẵn phần tử SVG/DOM (không dựng lại `innerHTML`), `ResizeObserver` cache vùng an toàn, `transform: translate3d` không CSS transition vị trí, nhãn tối giản (tên / kẻ mảnh / số `tabular-nums`, `.rh-over-bright` mờ tối tinh tế trên mây sáng / vệt Doppler `Sgr A*`), thước đường kính `.rh-scale-bar` (sửa lỗi `.rh-scale-bar[hidden] { display: none; }` khiến thước `M31` kẹt dưới `Sgr A*`), bỏ câu lặp `"1.00 AU (from Sun)"` → `"1.00 AU"`.
+- **Số liệu kiểm chứng trên GPU thật (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Direct3D11)`):**
+  - 30 khung zoom lăn chuột liên tục trên Sao Kim: `rMin: 169.6`, `rMax: 1321.2`, **`maxAnchorErrPx: 0.057 px`** (< `1 px`), **`totalOverlaps: 0`**, `avgHudMs: 1.44 ms`, `VENUS_CLOSE: hidden: true` (hết sạch chữ bóng mờ), `ERRORS: 0`.
+  - Đã kiểm tra đủ 9 thiên thể (`Venus`, `Earth`, `Moon`, `Saturn`, `Sun`, `M42`, `M16`, `M31`, `SgrA`) ở `1366×768` + Sao Kim ở `1920×1080`, `390×844`, `844×390`.
+  - **Verification Gate đầy đủ:** `tests/sky-273-rim-layout.test.mjs`: **`3/3` qua**; `node --test tests/*.test.mjs`: **`1.135/1.135` qua**; `worker/test/account.test.mjs`: **`24/24` qua**; `mobile`: **`10/10` qua** + `npm run build` exit **`0`**; `lint_stories.js` / `check_location_data.js`: **`OK`**.
+- **Lịch sử phản biện độc lập (blind fresh-eyes, thang 10, chuẩn `>= 8.0`):**
+  - Pass #1: **`5.90/10`** (FAIL) → Pass #2: **`7.53/10`** (FAIL, `+1.63`) → **Pass #3: `8.07/10` (PASS, `+0.54` vs #2, `+2.17` vs #1)**.
+    - Rim Hug Accuracy: `8.8` · Minimalism & Craft: `8.3` · Multi-Body Consistency: `8.1` · Continuous Zoom Smoothness: `7.9` · Collision/Safe-Area: `7.7` · Legibility & Contrast: `7.6`.
+- **Chỗ còn yếu nhỏ & chưa kiểm tra được:**
+  - Trên **Mặt Trời**, quầng sáng ngoài vòng chưa tự bật scrim nhẹ cho chữ `Radius` / `Distance` ở mép sáng gắt; trên `Sgr A*` thẻ `Distance` dùng nền mờ tối đứng riêng hơi nổi bật so với `Mass`/`Event horizon`.
+  - Chưa thử trực tiếp trên **điện thoại thật** (cử chỉ chụm 2 ngón vật lý, notch/safe-area). Chưa chụp được khung `system3d` Sao Thổ khi phóng đủ to (`>= 14 px`). Không có ảnh mẫu đính kèm trong yêu cầu ban đầu.
+  - Hai lỗi cắt chữ nhỏ có sẵn ngoài phạm vi SKY-273: `AL...` trên thanh toạ độ dọc `390×844` và `Sagittarius A* (Milky...` trên dock dưới.
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-267-one-space` (CHƯA gộp vào `main`)
 
 **Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Nhánh này tạo từ `origin/main` (`3b6b36f`) và đã gộp sạch `origin/feat/sky-266-calm-card` (`0c1a496`, chứa sẵn `feat/sky-265-close-fix` `432e19f`). Chỉ đẩy lên `origin/feat/sky-267-one-space`.

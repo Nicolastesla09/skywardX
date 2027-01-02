@@ -213,8 +213,8 @@
     /* SKY-053: help chat */
     .help-open-btn { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; font: 700 12px "JetBrains Mono", monospace; white-space: nowrap; }
     .help-open-btn:hover { background: rgba(120, 170, 255, 0.22); }
-    /* SKY-196: clean 5-tab pill nav (Bầu Trời · Vũ Trụ · Tử Vi · Thông Báo · Tôi), no glowing orb */
-    #app-bottom-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; width: min(460px, calc(100% - 14px)); margin: 6px auto calc(6px + env(safe-area-inset-bottom, 0px)); padding: 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+    /* SKY-271: 5-tab pill nav + centred 56px search orb (Bầu Trời · Vũ Trụ · Tử Vi · Orb · Thông Báo · Tôi) */
+    #app-bottom-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 68px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2px; width: min(560px, calc(100% - 12px)); margin: 6px auto calc(6px + env(safe-area-inset-bottom, 0px)); padding: 4px 6px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
     #app-bottom-nav .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 4px 2px; border-radius: 999px; color: #A7A9B4; font: 600 11px "Be Vietnam Pro", Inter, system-ui, sans-serif; transition: background .15s, color .15s; position: relative; min-width: 0; }
     #app-bottom-nav .nav-btn:hover { color: #F4F0E8; }
     #app-bottom-nav .nav-btn[aria-current="page"] { background: var(--sel-bg, rgba(223, 188, 114, 0.16)); color: var(--sel, #DFBC72); }   /* SKY-077: colour picked in Settings */
@@ -268,7 +268,7 @@
     #btn-help-chat { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
     @media (max-width: 420px) { #btn-help-chat { padding: 0; border-radius: 999px; } #btn-help-chat-lbl { display: none; } }
     @media (max-width: 360px) { #app-bottom-nav { width: calc(100% - 10px); padding: 4px 3px; gap: 1px; } #app-bottom-nav .nav-btn { font-size: 11px; } }
-    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } }
+    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 68px minmax(0, 1fr) minmax(0, 1fr); gap: 4px; } }
     /* SKY-068: ✨ Thêm panel */
     .chip-more { position: absolute; left: 10px; right: 10px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 16, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); backdrop-filter: blur(10px); }
     .chip-more[hidden] { display: none; }

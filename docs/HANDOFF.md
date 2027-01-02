@@ -1,6 +1,26 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-269-fly-m16` (CHƯA gộp vào `main`)
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-269-fly-m16` (Lượt 2/3b — CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-269-fly-m16`. Chỉ làm **M16**, KHÔNG đụng 5 tinh vân còn lại.
+
+### `SKY-269` lượt 2 / 3b — Đổi từ đá sang mây khí/bụi trong mờ (`assets/nebula/m16-vol.js`)
+- **Thay đổi chính:**
+  - Dùng mô hình STL NASA/STScI 2024 (`m16-vol-pc.bin` `4,98 MB` / `m16-vol-lo.bin` `1,27 MB`) làm khung xương mật độ, bỏ hoàn toàn shading bề mặt đá cứng.
+  - **Lượt 2b:** Chuyển sang tán xạ trong mờ mật độ thấp (`sigma = 0.95..5.4`), tán xạ tới Henyey-Greenstein, sương khí hốc giữa các cột, cầu khí mờ nối Cột 2–3, `2.800` thẻ khói mềm (PC) / `1.100` (mobile), bỏ phép `pow(1/2.2)` kép gây bạc màu phấn.
+  - **Lượt 3b (bản chốt hiện tại):** Tăng tương phản sợi khí/bụi ridged domain-warped, lõi nâu cháy (`deepUmber`) có cản sáng thật và làm mờ/đỏ sao nền phía sau lõi bụi, thêm tường mây phân tử neo phía dưới, bỏ 3 đốm hồng YSO lơ lửng sai vị trí, đưa nền trời về xanh cobalt sâu kiểu Webb, tối ưu về `uSteps = 104` / `k = 0.72` (`984×553`).
+- **Số liệu kiểm chứng RTX 3050 D3D11 (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 Direct3D11)`):**
+  - Lượt 2b: `56,6 FPS` (`17,68 ms`), `maxBlack: 28,9%`, `avgBlack: 10,4%`, `badFramesOver50Pct: 0`, flicker `0,01–0,16/255`, `ERRORS: 0`.
+  - Lượt 3b (chốt): **`60,4 FPS`** (`16,55 ms`), **`maxBlack: 16,6%`**, **`avgBlack: 3,8%`**, **`badFramesOver50Pct: 0`**, flicker `0,02–0,23/255`, `heapMB: 33,5`, `ERRORS: 0`.
+- **Điểm phản biện độc lập trung thực (KHÔNG tự nâng điểm):**
+  - Lượt 1 (`8370358`, đá/nhựa): Pass #1 `2,8` · Pass #2 `3,0` · Pass #3 `4,74` · Pass #4 **`4,19/10`** (FAIL).
+  - Lượt 2b (khí trong mờ + 2.800 thẻ khói): **`4,13/10`** (FAIL, `-0,06` so với Pass #4 — hết cảm giác đá nhưng quá nhòe kiểu bọt xà phòng).
+  - Lượt 3b (sợi khí ridged + nền cobalt + sao tắt sau bụi): **`3,34/10`** (FAIL, `-0,79` — chấm mù độc lập không xem ảnh lượt trước, so trực tiếp `weic2216a`).
+- **Quyết định kỹ thuật (theo đúng luật chủ dự án "2 lượt không tăng điểm thì dừng chỉnh số"):**
+  - Dừng chỉnh shader trên khối nhị phân `176×208×176` ở đây và giữ ở `nebula.html` (KHÔNG gộp vào `main`, KHÔNG ghép vào `Soi 3D` app chính). Để vượt `8/10` cần đổi kiến trúc gốc: vá STL gắn liền Cột 3 với tường bụi đáy, nướng trước chiếu sáng đa tán xạ độ phân giải cao (sparse octree/VDB), pha chiếu trực diện từ ảnh Webb thật theo góc nhìn + mặt sau 3D, và tăng dày mật độ sao chuẩn Gaia kèm tia nhiễu xạ 6 cánh.
+- **Chưa kiểm tra được:** Chưa thử trên điện thoại thật (cảm ứng, WebGL2 mobile, `m16-vol-lo.bin`).
+
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-269-fly-m16` (Lượt 1 — `8370358`)
 
 **Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-269-fly-m16`. Chỉ làm **M16**, KHÔNG đụng 5 tinh vân còn lại. Làm trước trong `nebula.html`.
 

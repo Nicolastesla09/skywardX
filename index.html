@@ -888,6 +888,7 @@
   <link rel="stylesheet" href="./assets/ar-camera.css" />
   <link rel="stylesheet" href="./assets/unified-zoom.css" />
   <link rel="stylesheet" href="./assets/detail-card.css" />
+  <link rel="stylesheet" href="./assets/radar-hud.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
@@ -1800,7 +1801,7 @@
                   <span id="ck-target-name" class="text-gold font-bold truncate">M31 • Andromeda</span>
                   <span class="text-gold/75 group-hover:text-gold shrink-0 text-[11px]">▾</span>
                 </button>
-                <span id="ck-lookback" class="hidden">Look-back: --</span>
+                <span id="ck-lookback" class="hidden">Ánh sáng đi mất: --</span>
                 <span id="ck-waypoint-status" class="hidden">Đang bay...</span>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <span id="ck-dist-rem" class="text-gold font-semibold">-- ly</span>
@@ -3609,6 +3610,7 @@
   <script src="./assets/ar-camera.js"></script>
   <script src="./assets/unified-zoom.js"></script>
   <script src="./assets/detail-card.js"></script>
+  <script src="./assets/radar-hud.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
   <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
@@ -5976,6 +5978,12 @@
           destType: "body",
           targetId: "Proxima_b",
           destLabel: "",
+          destId: "",
+          destObjType: "",
+          destKind: "",
+          destMag: null,
+          destBv: null,
+          destGalaxyCount: null,
           destRa: 217.429,
           destDec: -62.679,
           destDistLy: 4.24,
@@ -7479,8 +7487,12 @@
           atC = window.SkyDetailCard
             ? window.SkyDetailCard.formatSubDayDuration(mins, lang)
             : (mins < 2 ? `${Math.max(1, Math.round(mins * 60))} ${isEn ? "sec" : "giây"}` : mins < 120 ? `${Math.round(mins)} ${isEn ? "min" : "phút"}` : `${(mins / 60).toFixed(1)} ${isEn ? "hr" : "giờ"}`);
+        } else if (ly >= 1e9) {
+          const b = ly / 1e9;
+          atC = `${b.toFixed(b >= 100 ? 0 : b >= 10 ? 1 : 2).replace(/\.0+$/, "")} ${isEn ? "billion yr" : "tỷ năm"}`;
         } else if (ly >= 1e6) {
-          atC = `${(ly / 1e6).toFixed(2)}M ${isEn ? "yr" : "năm"}`;
+          const m = ly / 1e6;
+          atC = `${m.toFixed(m >= 100 ? 0 : m >= 10 ? 1 : 2).replace(/\.0+$/, "")} ${isEn ? "million yr" : "triệu năm"}`;
         } else {
           atC = `${ly >= 100 ? Math.round(ly).toLocaleString("en-US") : ly.toFixed(1)} ${isEn ? "yr" : "năm"}`;
         }
@@ -7488,8 +7500,8 @@
         const voyagerYrs = ly * 17635;
         let vStr;
         if (voyagerYrs < 1) vStr = `${Math.max(1, Math.round(voyagerYrs * 365))} ${isEn ? "days" : "ngày"}`;
-        else if (voyagerYrs >= 1e9) vStr = `${(voyagerYrs / 1e9).toFixed(1)}B ${isEn ? "yr" : "tỷ năm"}`;
-        else if (voyagerYrs >= 1e6) vStr = `${(voyagerYrs / 1e6).toFixed(1)}M ${isEn ? "yr" : "tr năm"}`;
+        else if (voyagerYrs >= 1e9) vStr = `${(voyagerYrs / 1e9).toFixed(1).replace(/\.0$/, "")} ${isEn ? "billion yr" : "tỷ năm"}`;
+        else if (voyagerYrs >= 1e6) vStr = `${(voyagerYrs / 1e6).toFixed(1).replace(/\.0$/, "")} ${isEn ? "million yr" : "triệu năm"}`;
         else vStr = `${Math.round(voyagerYrs).toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
         return `1c: ${atC} • Voyager: ${vStr}`;
       }
@@ -11340,6 +11352,7 @@
         if (found) {
           ck.destType = "body";
           ck.targetId = found.id;
+          ck.destId = ""; ck.destObjType = ""; ck.destKind = ""; ck.destMag = null; ck.destBv = null; ck.destGalaxyCount = null;
         }
         if (from && from !== ck.targetId) {                          // SKY-118: onwards from where we are
           ck.originType = "body"; ck.originId = from;
@@ -11395,14 +11408,14 @@
             return d > 0 ? { label, ra: mod360(Math.atan2(gy, gx) * 180 / Math.PI), dec: Math.asin(gz / d) * 180 / Math.PI, distLy: d / 63241.077 } : null;
           } catch (err) { return null; }
         }
-        if (regNum(it.ra) && regNum(it.dec) && it.dist > 0) return { label, ra: it.ra, dec: it.dec, distLy: it.dist };
+        if (regNum(it.ra) && regNum(it.dec) && it.dist > 0) return { label, ra: it.ra, dec: it.dec, distLy: it.dist, id: it.id || "", kind: it.kind || "", objType: it.type || "", mag: Number.isFinite(it.mag) ? it.mag : null };
         if (!CM || !Array.isArray(it.p)) return null;
         const you = (CM.levelItems(s.level) || []).find((x) => x.you);
         const o = you ? you.p : [0, 0, 0];
         const gx = it.p[0] - o[0], gy = it.p[1] - o[1], gz = it.p[2] - o[2], d = Math.hypot(gx, gy, gz);
         if (!(d > 0)) return null;                          // the place you are in (the Local Group ...)
         const l = mod360(Math.atan2(gy, gx) * 180 / Math.PI), b = Math.asin(gz / d) * 180 / Math.PI, rd = CM.galToRaDec(l, b);
-        return { label, ra: rd.ra, dec: rd.dec, distLy: d };
+        return { label, ra: rd.ra, dec: rd.dec, distLy: d, id: it.id || "", kind: it.kind || "", objType: it.type || "", mag: Number.isFinite(it.mag) ? it.mag : null };
       }
       function sysFlyDest(id) {
         if (!id || id === "Earth") return null;
@@ -11418,7 +11431,7 @@
         const ap = getAstroProfile(obj);
         const distLy = ap ? ap.distLy : parseDistLyFromString(obj.dist);
         if (Number.isFinite(obj.ra) && Number.isFinite(obj.dec) && Number.isFinite(distLy) && distLy > 0) {
-          return { label: objTitleWithId(obj), ra: obj.ra, dec: obj.dec, distLy };
+          return { label: objTitleWithId(obj), ra: obj.ra, dec: obj.dec, distLy, id: obj.id || "", objType: obj.type || "", mag: Number.isFinite(obj.mag) ? obj.mag : null, bv: Number.isFinite(obj.bv) ? obj.bv : null };
         }
         return null;
       }
@@ -11426,7 +11439,17 @@
         if (!dest) return false;
         if (dest.body) { armCockpitDestination(dest.body, { silent: true }); launchCockpitTrip(); return true; }
         const ck = state.cockpit;
-        ck.destType = "coords"; ck.destLabel = dest.label; ck.destRa = mod360(dest.ra); ck.destDec = Math.max(-89.9, Math.min(89.9, dest.dec)); ck.destDistLy = Math.max(1e-6, dest.distLy);
+        ck.destType = "coords";
+        ck.destLabel = dest.label || "";
+        ck.destId = dest.id || "";
+        ck.destObjType = dest.objType || "";
+        ck.destKind = dest.kind || "";
+        ck.destMag = Number.isFinite(dest.mag) ? dest.mag : null;
+        ck.destBv = Number.isFinite(dest.bv) ? dest.bv : null;
+        ck.destGalaxyCount = Number.isFinite(dest.galaxyCount) ? dest.galaxyCount : null;
+        ck.destRa = Number.isFinite(Number(dest.ra)) ? mod360(Number(dest.ra)) : null;
+        ck.destDec = Number.isFinite(Number(dest.dec)) ? Math.max(-89.9, Math.min(89.9, Number(dest.dec))) : null;
+        ck.destDistLy = Math.max(1e-6, Number(dest.distLy) || 10);
         if (ck.legIndex > 0 || (ck.route && ck.route.length > 1) || ck.originType === "body") { ck.originType = "gps"; ck.originId = "Earth"; }
         ck.route = []; ck.legIndex = 0; ck.progress = 0; ck.flying = false; ck.phase = "armed";
         ckResetOrbit(false);
@@ -12701,6 +12724,7 @@
 
         if (window.SkyDsoGallery) window.SkyDsoGallery.detail(obj);   // SKY-131
         const detTitleTxt = objTitleWithId(obj);
+        setTxt("det-mass-rad", "");
         const detSubTxt = isEn ? (obj.vi || "") : (obj.en || "");
         setTxt("det-title", detTitleTxt);
         { const dt = $("det-title"); if (dt) dt.title = detTitleTxt; }
@@ -12813,7 +12837,7 @@
           // a nebula / galaxy / cluster without its own profile shows the typical values of its class
           setTxt("det-lbl-temp", ap.dso ? (isEn ? "Temperature (typical):" : "Nhiệt độ (điển hình):") : t("detLblTemp"));
           setTxt("det-lbl-core", ap.dso ? (isEn ? "Environment:" : "Môi trường:") : t("detLblCore"));
-          setTxt("det-mass-rad", (real || ap.dso) ? enSharedAstro((isEn && ap.massRadEn) || ap.massRad || "--") : DASH);
+          setTxt("det-mass-rad", (real || ap.dso) ? numbersFor(enSharedAstro((isEn && ap.massRadEn) || ap.massRad || "--"), state.lang) : DASH);
           setTxt("det-core", (real || ap.dso) ? (isEn ? ap.coreEn : ap.coreVi) : DASH);
 
           const constCard = $("det-const-art-card");
@@ -13064,6 +13088,7 @@
         }
 
         if (window.SkyExoView) window.SkyExoView.detail(obj);   // SKY-238: planet, its star, its sisters
+        if (window.SkyRadarHud && window.SkyRadarHud.enhanceDetailSheet) window.SkyRadarHud.enhanceDetailSheet(obj, state.lang);   // SKY-264: collapsible 2-column profile
         const det = $("detail-sheet");
         if (det) {
           const SD = SHEETS.detail, wasOpen = !det.classList.contains("hidden");
@@ -15888,27 +15913,21 @@
         let destLabel = "";
         let destShort = "";
         if (ck.destType === "coords") {
-          const dDist = Math.max(0.0001, Number(ck.destDistLy) || 10);
-          const customName = (ck.destLabel || "").trim() || `RA ${Math.round(ck.destRa)}° Dec ${Math.round(ck.destDec)}°`;
-          destObj = {
-            id: customName,
-            vi: customName,
-            en: customName,
-            type: "star",
-            ra: mod360(Number(ck.destRa) || 0),
-            dec: Math.max(-89.9, Math.min(89.9, Number(ck.destDec) || 0)),
-            mag: 1.4,
-            bv: 0.15,
-            color: "#4AC29A",
-            dist: formatDistance(dDist, state.lang),
-            distLy: dDist,
-            desc: isEn
-              ? `Custom deep-space waypoint at RA ${Math.round(ck.destRa)}°, Dec ${Math.round(ck.destDec)}° (${formatDistance(dDist, "en")} from Earth).`
-              : `Tọa độ không gian tùy chọn tại RA ${Math.round(ck.destRa)}°, Dec ${Math.round(ck.destDec)}° (cách Trái Đất ${formatDistance(dDist, "vi")}).`,
-          };
-          destPos = sphericalToCartesianLy(destObj.ra, destObj.dec, dDist);
-          destLabel = customName;
-          destShort = customName.slice(0, 12);
+          // SKY-264: Preserve real object type (e.g. galaxy_cluster for Perseus) and avoid fabricating star/mag=1.4 for custom or empty coords
+          if (window.SkyRadarHud && window.SkyRadarHud.buildCoordsDestObj) {
+            destObj = window.SkyRadarHud.buildCoordsDestObj(ck, state.lang);
+            destPos = destObj.emptyCoords ? { x: 0, y: 0, z: 0 } : sphericalToCartesianLy(destObj.ra, destObj.dec, destObj.distLy);
+            destLabel = isEn ? destObj.en : destObj.vi;
+            destShort = destLabel.slice(0, 18);
+          } else {
+            const empty = ck.destRa == null || ck.destDec == null || !Number.isFinite(Number(ck.destRa)) || !Number.isFinite(Number(ck.destDec));
+            const dDist = Math.max(0.0001, Number(ck.destDistLy) || 10);
+            const customName = (ck.destLabel || "").trim() || (empty ? (isEn ? "Empty coordinates" : "Tọa độ trống") : `RA ${Math.round(ck.destRa)}° Dec ${Math.round(ck.destDec)}°`);
+            destObj = { id: ck.destId || customName, vi: customName, en: customName, type: empty ? "waypoint" : (ck.destObjType || "waypoint"), emptyCoords: empty, ra: empty ? null : mod360(Number(ck.destRa)), dec: empty ? null : Math.max(-89.9, Math.min(89.9, Number(ck.destDec))), mag: null, bv: null, color: "#7AD4FF", dist: empty ? "" : formatDistance(dDist, state.lang), distLy: empty ? 0 : dDist };
+            destPos = empty ? { x: 0, y: 0, z: 0 } : sphericalToCartesianLy(destObj.ra, destObj.dec, dDist);
+            destLabel = customName;
+            destShort = customName.slice(0, 18);
+          }
         } else {
           destObj = catalog.find((x) => x.id === ck.targetId)
             || catalog.find((x) => x.id === "Proxima_b")
@@ -16150,13 +16169,16 @@
           dPos = sphericalToCartesianLy(db.ra || 0, db.dec || 0, dAp ? dAp.distLy : 10);
           dLabel = objDisplayName(db);
         } else {
-          const dra = parseFloat($("ck-dest-ra") && $("ck-dest-ra").value) || 0;
-          const ddec = parseFloat($("ck-dest-dec") && $("ck-dest-dec").value) || 0;
+          const raRaw = $("ck-dest-ra") ? $("ck-dest-ra").value.trim() : "";
+          const decRaw = $("ck-dest-dec") ? $("ck-dest-dec").value.trim() : "";
+          const dra = raRaw === "" ? NaN : parseFloat(raRaw);
+          const ddec = decRaw === "" ? NaN : parseFloat(decRaw);
           const ddist = Math.max(0.0001, parseFloat($("ck-dest-dist") && $("ck-dest-dist").value) || 10);
-          dPos = sphericalToCartesianLy(dra, ddec, ddist);
-          const nm = ($("ck-dest-name") && $("ck-dest-name").value.trim()) || `RA ${dra.toFixed(1)}° Dec ${ddec.toFixed(1)}°`;
+          const hasC = Number.isFinite(dra) && Number.isFinite(ddec);
+          dPos = hasC ? sphericalToCartesianLy(dra, ddec, ddist) : { x: 0, y: 0, z: 0 };
+          const nm = ($("ck-dest-name") && $("ck-dest-name").value.trim()) || (hasC ? `RA ${dra.toFixed(1)}° Dec ${ddec.toFixed(1)}°` : (isEn ? "Empty coordinates" : "Tọa độ trống"));
           dLabel = nm;
-          dAp = getAstroProfile({ id: nm, type: "star", ra: dra, dec: ddec, dist: `${ddist} ly`, distLy: ddist });
+          dAp = hasC ? getAstroProfile({ id: nm, type: state.cockpit.destObjType || "waypoint", ra: dra, dec: ddec, dist: `${ddist} ly`, distLy: ddist }) : null;
         }
         const distLy = Math.max(0.000001, Math.hypot(dPos.x - oPos.x, dPos.y - oPos.y, dPos.z - oPos.z));
         return { oLabel, dLabel, distLy, dAp };
@@ -16282,11 +16304,15 @@
         ck.destType = dMode;
         if (dMode === "body") {
           ck.targetId = $("ck-dest-body") ? $("ck-dest-body").value : "Proxima_b";
+          ck.destId = ""; ck.destObjType = ""; ck.destKind = ""; ck.destMag = null; ck.destBv = null; ck.destGalaxyCount = null;
         } else {
+          const raRaw = $("ck-dest-ra") ? $("ck-dest-ra").value.trim() : "";
+          const decRaw = $("ck-dest-dec") ? $("ck-dest-dec").value.trim() : "";
           ck.destLabel = ($("ck-dest-name") && $("ck-dest-name").value.trim()) || "";
-          ck.destRa = mod360(parseFloat($("ck-dest-ra") && $("ck-dest-ra").value) || 0);
-          ck.destDec = Math.max(-90, Math.min(90, parseFloat($("ck-dest-dec") && $("ck-dest-dec").value) || 0));
+          ck.destRa = raRaw === "" ? null : mod360(parseFloat(raRaw) || 0);
+          ck.destDec = decRaw === "" ? null : Math.max(-90, Math.min(90, parseFloat(decRaw) || 0));
           ck.destDistLy = Math.max(0.0001, parseFloat($("ck-dest-dist") && $("ck-dest-dist").value) || 10);
+          ck.destId = ""; ck.destObjType = ""; ck.destKind = ""; ck.destMag = null; ck.destBv = null; ck.destGalaxyCount = null;
         }
 
         const pk = state.ckPick;
@@ -16518,12 +16544,14 @@
         // Destination Target ahead (+Z axis)
         state.cockpitTargetHit = null;
         const tgtSize = (9 + Math.pow(ck.progress, 2.1) * Math.min(cw, ch) * 0.22) * ck.camZoom;
-        if (!parked && tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
+        if (!parked && !targetObj.emptyCoords && tgtP.visible && tgtP.x > -80 && tgtP.x < cw + 80 && tgtP.y > -80 && tgtP.y < ch + 80) {
           if (!state.webglReady) {
             if (targetObj.type === "planet") {
               drawPlanetBody(targetObj, tgtP.x, tgtP.y, tgtSize * 0.52, 1);
             } else if (targetObj.type === "exoplanet") {
               drawExoplanetBody(targetObj, tgtP.x, tgtP.y, tgtSize * 0.52, 1);
+            } else if (targetObj.type === "waypoint") {
+              // Empty/custom waypoint draws no star glow
             } else {
               const glow = ctx.createRadialGradient(tgtP.x, tgtP.y, 1, tgtP.x, tgtP.y, tgtSize * 1.4);
               glow.addColorStop(0, "#FFFFFF");
@@ -16590,7 +16618,12 @@
 
         // Update Streamlined 2-Row Cockpit Telemetry & Compact Top Pill
         const shutdownEst = ap ? (isEn ? (ap.shutdownEn || ap.fateEn) : (ap.shutdownVi || ap.fateVi)) : "--";
-        setTxt("ck-target-name", `${route.destLabel} • ${ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : "Custom"}`);
+        const ckTypeTxt = targetObj && targetObj.type === "galaxy_cluster"
+          ? (isEn ? "Galaxy cluster" : "Cụm thiên hà")
+          : (targetObj && targetObj.type === "waypoint"
+            ? (targetObj.emptyCoords ? (isEn ? "Empty coords" : "Tọa độ trống") : (isEn ? "Waypoint" : "Điểm tọa độ"))
+            : (ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : (isEn ? "Waypoint" : "Điểm tọa độ")));
+        setTxt("ck-target-name", `${route.destLabel} • ${ckTypeTxt}`);
         setTxt("ck-waypoint-status", `${activeBanner} • ${isEn ? "Ends:" : "Tắt:"} ${shutdownEst}`);
         setTxt("ck-dist-rem", ck.progress >= 0.9995 ? (isEn ? "Arrived" : "Đã tới") : formatDistance(remLy, state.lang));
         if (parked) {
@@ -17032,6 +17065,7 @@
         }
 
         setTxt("orb-preset-high", t("orbPresetHigh"));
+        { const oh = $("orb-hint"); if (oh) oh.textContent = t("orbHint"); }
         setTxt("orb-preset-low", t("orbPresetLow"));
         setTxt("orb-preset-surface", t("orbPresetSurface"));
 
@@ -24485,6 +24519,7 @@
           const tc = $("thud-close"); if (tc) { tc.setAttribute("aria-label", t("thudCloseAria")); tc.title = t("thudCloseAria"); } }
         syncCockpitButtons();
         setTxt("orb-preset-high", t("orbPresetHigh"));
+        { const oh = $("orb-hint"); if (oh) oh.textContent = t("orbHint"); }
         setTxt("orb-preset-low", t("orbPresetLow"));
         setTxt("orb-preset-surface", t("orbPresetSurface"));
         setTxt("orb-to-cockpit-lbl", t("orbToCockpit"));
@@ -26008,6 +26043,17 @@
         on("orb-btn-target", "click", toggleOrbitPicker);
         on("orb-btn-target-header", "click", toggleOrbitPicker);
         on("orb-btn-info", "click", () => openDetailSheet(getOrbitTargetObj()));
+        if (window.SkyRadarHud && window.SkyRadarHud.attach) {
+          window.SkyRadarHud.attach({
+            isActive: () => state.skyMode === "orbit3d",
+            getTarget: () => getOrbitTargetObj(),
+            getTitle: (obj) => objDisplayName(obj),
+            getLang: () => state.lang,
+            getOrbitDist: () => (state.orbit && state.orbit.dist) || orbHomeDist(),
+            getExtent: () => orbExtent(),
+            onOpenDetail: () => openDetailSheet(getOrbitTargetObj()),
+          });
+        }
         on("orb-zoom-slider", "input", (e) => {
           const v = Number(e.target.value) || 0;
           const nextD = orbitSliderToDist(v);
@@ -26978,6 +27024,16 @@
             if (!GT.multi) flingRelease(e);
             dragging = false; setDragFlags(false); lpCancel();
             if (GT.multi) { zeroVel(); GT.multi = false; return; } // no fling and no tap after multi-touch
+            if (!moved && state.skyMode === "orbit3d" && window.SkyRadarHud && !e.detail) {
+              // Tap empty sky in orbit3d toggles clean HUD-free viewing mode
+              const r0 = canvas.getBoundingClientRect();
+              const dx0 = e.clientX - (r0.left + r0.width * 0.5);
+              const dy0 = e.clientY - (r0.top + r0.height * 0.5);
+              const d0 = Math.max(1.03, state.orbit.dist || 3.2);
+              const fPx = (r0.height * 0.5) / Math.tan(23 * Math.PI / 180);
+              const bodyPx = Math.tan(Math.asin(Math.min(0.99, orbExtent() / Math.max(orbExtent() + 0.02, d0)))) * fPx;
+              if (Math.hypot(dx0, dy0) > bodyPx * 1.02) window.SkyRadarHud.toggleZen();
+            }
             touchDoubleTap(e.clientX, e.clientY);
           };
           canvas.addEventListener("pointerup", gEnd);

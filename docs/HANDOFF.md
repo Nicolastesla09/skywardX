@@ -1,5 +1,44 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-264-radar-hud` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `e1e2219`). Nhánh này tạo từ `origin/feat/sky-262-unified-zoom` (`04e9e5e`) và đã gộp `origin/feat/sky-261-detail-card` (`f51a916`).
+
+### `SKY-264` — Thông tin kiểu radar + hồ sơ 2 cột gập gọn + sửa lỗi Cụm thiên hà Anh Tiên
+- **Tệp mới/sửa chính:** `assets/radar-hud.css`, `assets/radar-hud.js`, `assets/cosmic-map.js`, `assets/sky-webgl.js`, `index.html`, `sw.js`, `tests/sky-264-radar-hud.test.mjs`, `tests/vi-numbers.test.mjs`, `docs/verification/sky-264/`.
+- **Sửa lỗi điểm đến theo tọa độ (`ck.destType === "coords"`):**
+  - `uniFlyDest` / `thudFlyDest` / `cockpitFlyNow` nay giữ nguyên `id`, `kind`, `objType`, `mag`, `bv`, `galaxyCount` từ `assets/cosmic-map.js` và catalog thay vì gán cứng `type: "star", mag: 1.4, bv: 0.15`.
+  - `assets/cosmic-map.js`: đổi nhãn VI `Perseus` thành **`"Cụm thiên hà Anh Tiên"`**.
+  - `assets/sky-webgl.js`: thêm `ck.clusterGroup` 3D (280 thiên hà elip vàng + xoắn ốc xanh quanh thiên hà cD trung tâm kiểu `NGC 1275` + quầng khí X hai tông nhẹ) cho `tType === "galaxy_cluster"`; tọa độ trống (`emptyCoords`) không vẽ sao và không có độ sáng; thêm `galaxy_cluster` vào `isDso`.
+  - Kiểm chứng end-to-end thật: `uniShowCard("Perseus")` → bấm `#sys-card-fly` → `title: "Cụm thiên hà Anh Tiên • Cụm thiên hà"`, `mag: null`, `destType: "coords"`.
+- **Radar HUD (`orbit3d`):**
+  - Vòng chia vạch SVG mảnh (`#7AD4FF` + `#DFBC72`) vẽ nhanh lúc mở rồi đứng yên (tôn trọng `prefers-reduced-motion`), nối leader mảnh tới 4–6 thông số xác minh theo từng loại (hành tinh/mặt trăng: 6 chỉ số cân đối 3–3; sao: 5; tinh vân: 3; thiên hà: 3; hố đen: 3 gồm bán kính chân trời $r_s = 2GM/c^2$). Thiếu dữ liệu thì bỏ hẳn, không hiện `"—"` hay bịa số.
+  - Phóng sát bề mặt (`dist < max(1.9, extent * 1.85)`): ẩn vòng và leader dot để không đâm vào lục địa/ghim Việt Nam.
+  - Màn dọc `384×677`: tối đa 4 chỉ số, không đè nhau/không đè nút đêm đỏ; màn ngang ngắn `773×337`: tối đa 2 chỉ số cân đối hai bên, không cắt đáy dưới thanh điều hướng; desktop rộng `1871×897`: kẹp độ dài leader gọn quanh vòng radar.
+  - Chạm 1 số → popover giải thích 1 dòng kèm so sánh dễ hiểu (đã chặn hoàn toàn `#toast` xuyên nền); chạm tên/`ⓘ` → mở hồ sơ gập 2 cột; chạm bầu trời trống hoặc nút mắt → **Zen mode** ẩn sạch 0% ghosting, căn giữa nút mắt thoát.
+  - Đêm đỏ `.night-vision`: phủ lọc đỏ trầm bảo vệ thị lực đêm cho cả canvas WebGL lẫn thanh công cụ, dock, bottom nav và radar HUD.
+- **Hồ sơ đầy đủ (`#detail-sheet`) & Định dạng số:**
+  - Chuyển nội dung vào 5 mục `<details>` kẻ mảnh (`Tổng quan`, `Vật lý`, `Quỹ đạo`, `Đang diễn ra`, `Câu chuyện`), bảng 2 cột số đều nét `tabular-nums`, đoạn mô tả dài gập sau nút `"Đọc thêm"`, mask mờ cạnh cuộn, nền scrim làm mờ hậu cảnh. Giữ nguyên mọi DOM/ID cũ (`#det-sound-card` ẩn, `#det-sound-method` còn trong DOM).
+  - Bỏ `"Look-back Time"` trong tiếng Việt (`#ck-lookback` → `"Ánh sáng đi mất: --"`).
+  - Định dạng thời gian/khoảng cách tự nhiên: `"240 triệu năm"`, `"23,7 triệu năm"`, `"44,8 tỷ năm"` (thay `tests/vi-numbers.test.mjs:28` từ `"23,7M tr năm"` sang `"23,7 triệu năm"` theo đúng yêu cầu SKY-264).
+  - Đồng bộ dấu phẩy thập phân VI cho `#det-mass-rad` (`0,815 M⊕ • 6.052 km`).
+- **Kiểm chứng trên GPU thật (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 ... D3D11)`):**
+  - **22/22 lượt audit** (`Venus`, `Earth`, `Moon`, `Betelgeuse`, `M16`, `M31`, `SgrA`, `Perseus` ở `384×677`, `773×337`, `1366×768`, `1871×897`, VI/EN): `overlaps: []`, `clipped: []`, `railHit: []`, `minH >= 44px`, `minFont: 12px`, `scrollX: false`.
+  - 0 lỗi JS/asset app (chỉ 3 lần `404 /api/session` do máy chủ tĩnh cục bộ không chạy Cloudflare Worker).
+- **Phản biện độc lập (2 agent phụ mới):**
+  - **Pass #1 (19 ảnh):** TB `4,97/10` (`1/19 >= 8`). Phát hiện `#wow-card` che giữa, `Sgr A*` cắt chữ khối lượng, chồng nhãn `773×337`, `#ck-hint` rò sang `orbit3d`, Zen mode còn bóng mờ, đêm đỏ chưa phủ chrome, `0.815` vs `0,815`. Đã sửa toàn bộ.
+  - **Pass #2 (12 ảnh):** TB `5,9/10` (`2/12 >= 8`, cao nhất **`1366×768-vi-Moon-night.png` `8,5/10`**, **`1366×768-vi-Venus-zen.png` `8,0/10`**). Phát hiện lỗi tính `zoomedIn` dư `0,02 px` làm ẩn vòng radar ở 5/6 ảnh `1366×768`, ánh cyan hơi gắt, lệch 3–2 ở Trái Đất, nút mắt Zen lệch phải, toast lộ qua popover. **Đã vá dứt điểm toàn bộ sau Pass #2** và tự mở ảnh xác nhận lại (`Venus`, `Earth`, `SgrA`, `Venus-zen`, `Venus-metric-tap`, `Earth-zoomed-retreat` đều sạch hoàn toàn, vòng radar + leader lines mảnh tinh tế, 3–3 cân đối, nút mắt chính giữa, 0 toast xuyên nền).
+- **Verification Gate (`AGENTS.md` §7):**
+  - `worker/test/account.test.mjs`: **24/24 qua**.
+  - `mobile/subscription.test.mjs`: **10/10 qua**.
+  - `tests/*.test.mjs`: **1.117/1.119 qua** (2 lỗi duy nhất là CRLF Windows cục bộ trên `tests/packs.test.mjs`).
+  - `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+  - `cd mobile && npm ci --no-audit --no-fund && npm test && npm run build`: **10/10 qua**, build exit `0`.
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - Chưa chạy Critic Pass #3 sau lượt vá cuối (`zoomedIn`, viền hairline, 3–3 Earth, căn giữa nút mắt Zen, ẩn toast popover). Đã tự mở 6 ảnh mới nhất xác nhận bằng mắt.
+  - Các vấn đề sẵn có của khung app ngoài phạm vi `SKY-264`: toast `"Đang quỹ đạo quanh: ..."` (`index.html:3921`) vẫn đè header trên `773×337` và `384×677`; chữ cắt ngắn trong dock sẵn có (`r...`, `Sao...`, `Anh T`); nhãn `"Bề Mặt"` chưa đổi sang `"Chân trời sự kiện"` / `"Cấu trúc"` cho hố đen/tinh vân; thanh `LAT/LON` trộn dấu `.` và `,`; `140,32 triệu ly` trên ảnh `Perseus` là **khoảng cách còn lại** ở thanh trượt 98% (không phải tổng khoảng cách `240 triệu ly`).
+  - Chưa kiểm thử trực tiếp trên điện thoại thật (cử chỉ chạm đa điểm, vùng an toàn tai thỏ, trình đọc màn hình TalkBack/VoiceOver, hiệu năng WebView).
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-262-unified-zoom` (CHƯA gộp vào `main`)
 
 **Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `e1e2219`). Chỉ đẩy lên `origin/feat/sky-262-unified-zoom`.

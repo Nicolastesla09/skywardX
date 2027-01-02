@@ -1,0 +1,589 @@
+/* SKY-264: Radar HUD overlay around orbit3d objects + collapsible 2-column thin-ruled #detail-sheet profile.
+   Refined aerospace sci-fi: ice-blue (#7AD4FF) + SkywardX gold (#DFBC72), crisp tabular numerals,
+   fast draw-in on open then static (no continuous sweep/blink), full prefers-reduced-motion & .night-vision. */
+
+/* ---------- 1. Radar HUD Overlay (orbit3d) ---------- */
+#radar-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  color: #EEF4FA;
+  --rh-ice: #7AD4FF;
+  --rh-ice-soft: rgba(122, 212, 255, 0.50);
+  --rh-ice-faint: rgba(122, 212, 255, 0.18);
+  --rh-gold: #DFBC72;
+  --rh-bg: rgba(5, 9, 17, 0.89);
+  --rh-border: rgba(122, 212, 255, 0.38);
+  --rh-muted: rgba(210, 224, 240, 0.78);
+  transition: opacity 200ms ease;
+}
+#radar-hud[hidden] {
+  display: none !important;
+}
+
+/* True Zen mode: hide EVERY overlay cleanly (0% ghosting), center exit-eye button on meridian */
+#radar-hud.rh-zen .rh-name-pill,
+#radar-hud.rh-zen .rh-explain {
+  display: none !important;
+}
+#radar-hud.rh-zen .rh-svg,
+#radar-hud.rh-zen .rh-callouts {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+body.rh-zen-active #sky-hud-left,
+body.rh-zen-active #sky-right-rail,
+body.rh-zen-active #orbit-controls,
+body.rh-zen-active #spin-ctl,
+body.rh-zen-active #orb-hint,
+body.rh-zen-active #ck-hint,
+body.rh-zen-active #toast {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#radar-hud.rh-zen .rh-eye-btn {
+  opacity: 0.88;
+}
+
+/* Hide radar HUD & dim backdrop cleanly whenever the detail profile modal is open */
+body.rh-detail-open #radar-hud,
+body.rh-detail-open #orb-hint,
+body.rh-detail-open #ck-hint,
+body.rh-detail-open #toast,
+body.rh-detail-open #spin-ctl {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.rh-detail-open #sky-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background: rgba(3, 6, 12, 0.62);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+/* Hide transient orbit hint & toast while reading a metric explanation */
+body.rh-zen-active #toast,
+body.rh-detail-open #toast,
+body.rh-explain-open #toast {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.rh-explain-open #orb-hint,
+body.rh-explain-open #ck-hint {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.rh-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.rh-ring-arc {
+  fill: none;
+  stroke: var(--rh-ice-soft);
+  stroke-width: 1.25;
+  stroke-dasharray: 2200;
+  stroke-dashoffset: 0;
+}
+.rh-ring-outer {
+  fill: none;
+  stroke: var(--rh-ice-faint);
+  stroke-width: 0.8;
+}
+.rh-ring-tick {
+  stroke: rgba(122, 212, 255, 0.44);
+  stroke-width: 1;
+}
+.rh-ring-tick-major {
+  stroke: var(--rh-gold);
+  stroke-width: 1.4;
+}
+.rh-leader {
+  fill: none;
+  stroke: rgba(122, 212, 255, 0.62);
+  stroke-width: 1.05;
+}
+.rh-leader-dot {
+  fill: var(--rh-gold);
+  stroke: rgba(5, 9, 17, 0.92);
+  stroke-width: 1.1;
+}
+.rh-anchor-ring {
+  fill: none;
+  stroke: rgba(223, 188, 114, 0.62);
+  stroke-width: 0.95;
+}
+
+@keyframes rh-draw-in {
+  from { stroke-dashoffset: 900; opacity: 0.15; }
+  to   { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes rh-fade-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+#radar-hud.rh-entering .rh-ring-arc {
+  animation: rh-draw-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#radar-hud.rh-entering .rh-callout {
+  animation: rh-fade-in 280ms ease-out both;
+}
+
+/* Metric callout chips */
+.rh-callouts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+.rh-callout {
+  position: absolute;
+  min-height: 44px;
+  min-width: 108px;
+  max-width: 228px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(122, 212, 255, 0.24);
+  border-left: 1.5px solid rgba(122, 212, 255, 0.68);
+  background: rgba(6, 10, 18, 0.90);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.44);
+  box-sizing: border-box;
+  overflow: hidden;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.rh-callout.rh-side-left {
+  border-left: 1px solid rgba(122, 212, 255, 0.24);
+  border-right: 1.5px solid rgba(122, 212, 255, 0.68);
+  text-align: right;
+  align-items: flex-end;
+}
+.rh-callout:hover,
+.rh-callout:focus-visible,
+.rh-callout[aria-expanded="true"] {
+  border-color: var(--rh-gold);
+  background: rgba(10, 16, 30, 0.96);
+  outline: none;
+}
+.rh-callout-lbl {
+  font-size: 12px;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  color: var(--rh-muted);
+  white-space: nowrap;
+}
+.rh-callout-val {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.24;
+  color: var(--rh-ice);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.rh-callout[aria-expanded="true"] .rh-callout-val {
+  color: var(--rh-gold);
+}
+
+/* Inline 1-line comparison popover */
+.rh-explain {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  max-width: min(500px, calc(100vw - 28px));
+  padding: 9px 10px 9px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(223, 188, 114, 0.68);
+  background: rgba(6, 10, 19, 0.99);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: 13px;
+  line-height: 1.38;
+  color: #F4F0E8;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.56);
+  pointer-events: auto;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rh-explain[hidden] {
+  display: none !important;
+}
+.rh-explain > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rh-explain strong {
+  color: var(--rh-gold);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.rh-explain-close {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--rh-muted);
+  cursor: pointer;
+  font-size: 14px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.rh-explain-close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Floating Object Name + Info + Eye controls */
+.rh-top-bar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  pointer-events: none;
+  z-index: 4;
+}
+.rh-name-pill {
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 12px 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(223, 188, 114, 0.54);
+  background: rgba(5, 9, 17, 0.90);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #F4F0E8;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: min(340px, calc(100vw - 166px));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+}
+.rh-name-pill:hover,
+.rh-name-pill:focus-visible {
+  border-color: var(--rh-gold);
+  outline: none;
+}
+.rh-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rh-info-ico {
+  flex: 0 0 auto;
+  color: var(--rh-gold);
+  font-size: 15px;
+  line-height: 1;
+}
+.rh-eye-btn {
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--rh-border);
+  background: rgba(5, 9, 17, 0.90);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--rh-ice);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
+}
+.rh-eye-btn:hover,
+.rh-eye-btn:focus-visible {
+  border-color: var(--rh-gold);
+  color: var(--rh-gold);
+  outline: none;
+}
+
+/* Portrait phone tuning: clean non-overlapping bars clear of moon button & hero disc */
+@media (max-width: 520px) {
+  .rh-callout {
+    max-width: 168px;
+    min-width: 96px;
+    padding: 5px 8px;
+  }
+  .rh-callout-lbl { font-size: 12px; }
+  .rh-callout-val { font-size: 12px; }
+  .rh-name-pill {
+    max-width: calc(100vw - 178px);
+    font-size: 12.5px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+  .rh-explain {
+    bottom: calc(130px + env(safe-area-inset-bottom, 0px));
+    font-size: 12.5px;
+  }
+  /* Keep transient hints off the radar title pill & disk on small phones */
+  #orb-hint, #ck-hint { display: none !important; }
+}
+
+/* Short landscape viewport (e.g. 773x337) */
+@media (orientation: landscape) and (max-height: 480px) {
+  #orb-hint, #ck-hint, #spin-ctl { display: none !important; }
+  .rh-name-pill {
+    min-height: 44px;
+    font-size: 12.5px;
+    padding: 0 10px 0 12px;
+    max-width: 240px;
+  }
+  .rh-callout {
+    min-height: 44px;
+    max-width: 170px;
+    padding: 4px 9px;
+  }
+  .rh-callout-lbl { font-size: 12px; }
+  .rh-callout-val { font-size: 12px; }
+  .rh-explain {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
+
+/* Smooth scroll-edge fade cue on #detail-sheet body */
+#detail-sheet .sk-body {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%);
+}
+
+/* ---------- 2. Full Profile Collapsible 2-Column Sections (#detail-sheet) ---------- */
+.rh-sec-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+details.rh-sec {
+  border: 0;
+  border-top: 1px solid rgba(122, 212, 255, 0.24);
+  padding: 0;
+  margin: 0;
+  background: transparent;
+}
+details.rh-sec:last-of-type {
+  border-bottom: 1px solid rgba(122, 212, 255, 0.16);
+}
+details.rh-sec > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 8px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #DFBC72;
+  user-select: none;
+}
+details.rh-sec > summary::-webkit-details-marker {
+  display: none;
+}
+details.rh-sec > summary::after {
+  content: "▸";
+  font-size: 16px;
+  line-height: 1;
+  color: rgba(122, 212, 255, 0.85);
+  transition: transform 160ms ease;
+}
+details.rh-sec[open] > summary::after {
+  transform: rotate(90deg);
+}
+.rh-sec-body {
+  padding: 0 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rh-kv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.38;
+}
+.rh-kv-table tr {
+  border-bottom: 1px solid rgba(244, 240, 232, 0.09);
+}
+.rh-kv-table tr:last-child {
+  border-bottom: 0;
+}
+.rh-kv-table th {
+  width: 44%;
+  padding: 6px 8px 6px 2px;
+  text-align: left;
+  font-weight: 500;
+  color: rgba(210, 224, 240, 0.76);
+  vertical-align: top;
+}
+.rh-kv-table td {
+  padding: 6px 2px 6px 8px;
+  text-align: right;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: #EEF4FA;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.rh-prose-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rh-readmore-btn {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(122, 212, 255, 0.36);
+  background: transparent;
+  color: #7AD4FF;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rh-readmore-btn:hover {
+  border-color: #DFBC72;
+  color: #DFBC72;
+}
+@media (pointer: coarse) {
+  .rh-readmore-btn {
+    min-height: 44px;
+    padding: 6px 14px;
+  }
+}
+
+/* ---------- 3. Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #radar-hud.rh-entering .rh-ring-arc,
+  #radar-hud.rh-entering .rh-callout {
+    animation: none !important;
+  }
+  #radar-hud,
+  .rh-svg,
+  .rh-callouts,
+  .rh-name-pill,
+  .rh-callout,
+  details.rh-sec > summary::after {
+    transition: none !important;
+  }
+}
+
+/* ---------- 4. True Red-Spectrum Night-Vision Mode ---------- */
+.night-vision #sky-webgl-canvas,
+.night-vision #sky-canvas {
+  filter: grayscale(1) sepia(1) hue-rotate(-52deg) saturate(4.2) brightness(0.62) contrast(1.08) !important;
+}
+.night-vision header,
+.night-vision #sky-search-bar-wrap,
+.night-vision #sky-hud-left,
+.night-vision #sky-right-rail,
+.night-vision #orbit-controls,
+.night-vision #spin-ctl,
+.night-vision #toast,
+.night-vision #app-bottom-nav,
+.night-vision #detail-sheet {
+  filter: grayscale(1) sepia(1) hue-rotate(-52deg) saturate(3.6) brightness(0.76) !important;
+}
+.night-vision #btn-night-vision,
+.night-vision [aria-label*="night" i],
+.night-vision [aria-label*="đêm" i] {
+  background: #6c1410 !important;
+  border-color: #ff6b5c !important;
+  color: #ffd5ce !important;
+}
+.night-vision #radar-hud {
+  --rh-ice: #e86b5e;
+  --rh-ice-soft: rgba(214, 72, 58, 0.55);
+  --rh-ice-faint: rgba(214, 72, 58, 0.20);
+  --rh-gold: #ff9c8a;
+  --rh-bg: rgba(20, 3, 3, 0.92);
+  --rh-border: rgba(196, 52, 42, 0.62);
+  --rh-muted: rgba(240, 148, 136, 0.82);
+  color: #ffbeb4;
+}
+.night-vision .rh-name-pill,
+.night-vision .rh-eye-btn,
+.night-vision .rh-explain {
+  background: rgba(20, 3, 3, 0.94) !important;
+  border-color: rgba(196, 52, 42, 0.66) !important;
+  color: #ffbeb4 !important;
+}
+.night-vision .rh-leader {
+  stroke: rgba(224, 80, 66, 0.62);
+}
+.night-vision .rh-leader-dot {
+  fill: #ff9c8a;
+}
+.night-vision details.rh-sec {
+  border-top-color: rgba(196, 52, 42, 0.34);
+}
+.night-vision details.rh-sec > summary {
+  color: #ff9c8a;
+}
+.night-vision details.rh-sec > summary::after {
+  color: rgba(240, 138, 124, 0.78);
+}
+.night-vision .rh-kv-table tr {
+  border-bottom-color: rgba(196, 52, 42, 0.22);
+}
+.night-vision .rh-kv-table th {
+  color: rgba(240, 148, 136, 0.75);
+}
+.night-vision .rh-kv-table td {
+  color: #ffd0c8;
+}
+.night-vision .rh-readmore-btn {
+  border-color: rgba(196, 52, 42, 0.55);
+  color: #ff9c8a;
+}

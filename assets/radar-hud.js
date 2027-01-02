@@ -1,0 +1,1016 @@
+/* SKY-264: Radar HUD around orbit3d objects, type-accurate coords destination resolver,
+   readable VI/EN cosmic number formatting, and collapsible 2-column #detail-sheet profile.
+   All physics values are NASA JPL / IAU / EHT published figures; missing values are omitted (never "—", never invented). */
+(function (global) {
+  "use strict";
+
+  const G_SI = 6.67430e-11;
+  const M_SUN_KG = 1.98847e30;
+  const C_MS = 2.99792458e8;
+
+  /* ---------- 1. Destination Type Resolver (fixes Perseus Cluster rendered as star) ---------- */
+  function resolveCoordsObjType(input) {
+    if (!input) return "waypoint";
+    const kind = String(input.kind || "").toLowerCase();
+    const type = String(input.objType || input.type || "").toLowerCase();
+    if (kind === "cluster" || kind === "supercluster" || kind === "basin" || type === "galaxy_cluster" || type === "supercluster") {
+      return "galaxy_cluster";
+    }
+    if (kind === "galaxy" || kind === "spiral" || kind === "dwarf" || kind === "elliptical" || type === "galaxy") {
+      return "galaxy";
+    }
+    if (kind === "nebula" || type === "nebula") return "nebula";
+    if (type === "cluster") return "cluster";
+    if (kind === "blackhole" || type === "blackhole") return "blackhole";
+    if (type === "planet" || type === "moon" || type === "exoplanet") return type;
+    if (kind === "star" || type === "star") return "star";
+    return "waypoint";
+  }
+
+  function isEmptyCoordsDest(ck) {
+    if (!ck) return true;
+    const ra = ck.destRa, dec = ck.destDec;
+    if (ra === null || ra === undefined || ra === "" || dec === null || dec === undefined || dec === "") return true;
+    return !Number.isFinite(Number(ra)) || !Number.isFinite(Number(dec));
+  }
+
+  function buildCoordsDestObj(ck, lang) {
+    const en = lang === "en";
+    if (isEmptyCoordsDest(ck)) {
+      const lbl = (ck && ck.destLabel || "").trim() || (en ? "Empty coordinates" : "Tọa độ trống");
+      return {
+        id: lbl,
+        vi: lbl,
+        en: lbl,
+        type: "waypoint",
+        emptyCoords: true,
+        ra: null,
+        dec: null,
+        mag: null,
+        bv: null,
+        color: "#7AD4FF",
+        dist: "",
+        distLy: 0,
+        desc: en ? "No coordinates supplied." : "Chưa nhập tọa độ điểm đến.",
+      };
+    }
+    const ra = ((Number(ck.destRa) % 360) + 360) % 360;
+    const dec = Math.max(-89.9, Math.min(89.9, Number(ck.destDec)));
+    const dDist = Math.max(0.0001, Number(ck.destDistLy) || 10);
+    const resolvedType = resolveCoordsObjType({ kind: ck.destKind, objType: ck.destObjType });
+    const rawLabel = (ck.destLabel || "").trim();
+    const isPerseus = /^perseus$/i.test(ck.destId || "") || /perseus cluster|anh tiên/i.test(rawLabel) && /cluster|cụm|đám/i.test(rawLabel);
+    const displayVi = isPerseus ? "Cụm thiên hà Anh Tiên" : (rawLabel || `RA ${Math.round(ra)}° Dec ${Math.round(dec)}°`);
+    const displayEn = isPerseus ? "Perseus Galaxy Cluster" : (rawLabel || `RA ${Math.round(ra)}° Dec ${Math.round(dec)}°`);
+    const realMag = (ck.destMag != null && ck.destMag !== "" && Number.isFinite(Number(ck.destMag))) ? Number(ck.destMag) : null;
+    const distTxt = formatHumanDistance(dDist, lang);
+    const typeLabelVi = {
+      galaxy_cluster: "Cụm thiên hà",
+      galaxy: "Thiên hà",
+      nebula: "Tinh vân",
+      cluster: "Cụm sao",
+      blackhole: "Hố đen",
+      star: "Ngôi sao",
+      waypoint: "Điểm tọa độ",
+    }[resolvedType] || "Điểm tọa độ";
+    const typeLabelEn = {
+      galaxy_cluster: "Galaxy cluster",
+      galaxy: "Galaxy",
+      nebula: "Nebula",
+      cluster: "Star cluster",
+      blackhole: "Black hole",
+      star: "Star",
+      waypoint: "Coordinate waypoint",
+    }[resolvedType] || "Coordinate waypoint";
+
+    return {
+      id: ck.destId || (en ? displayEn : displayVi),
+      vi: displayVi,
+      en: displayEn,
+      type: resolvedType,
+      ra,
+      dec,
+      mag: realMag,
+      bv: resolvedType === "star" && Number.isFinite(Number(ck.destBv)) ? Number(ck.destBv) : null,
+      color: resolvedType === "galaxy_cluster" ? "#BFD9FF" : (resolvedType === "galaxy" ? "#EED7A2" : "#7AD4FF"),
+      dist: distTxt,
+      distLy: dDist,
+      galaxyCount: Number.isFinite(ck.destGalaxyCount) ? ck.destGalaxyCount : (isPerseus ? 1000 : null),
+      desc: en
+        ? `${typeLabelEn} at RA ${ra.toFixed(1)}°, Dec ${dec.toFixed(1)}° (${distTxt} from Earth).`
+        : `${typeLabelVi} tại RA ${ra.toFixed(1)}°, Dec ${dec.toFixed(1)}° (cách Trái Đất ${distTxt}).`,
+    };
+  }
+
+  /* ---------- 2. Readable Number Formatting (no "240,00M năm", no "Look-back Time" in VI) ---------- */
+  function fmtNum(n, digits, lang) {
+    if (!Number.isFinite(n)) return "";
+    const s = n.toFixed(digits);
+    const [i, f] = s.split(".");
+    const iFmt = Number(i).toLocaleString(lang === "en" ? "en-US" : "vi-VN");
+    if (f == null || digits === 0) return iFmt;
+    return iFmt + (lang === "en" ? "." : ",") + f;
+  }
+
+  function formatHumanYears(yrs, lang) {
+    const en = lang === "en";
+    if (!Number.isFinite(yrs) || yrs <= 0) return "";
+    if (yrs < 1) {
+      const days = Math.max(1, Math.round(yrs * 365.25));
+      return en ? `${days} days` : `${days} ngày`;
+    }
+    if (yrs >= 1e9) {
+      const v = yrs / 1e9;
+      const d = v >= 100 ? 0 : (v >= 10 ? 1 : 2);
+      return `${fmtNum(v, d, lang).replace(/[,.]0+$/, "")} ${en ? "billion yr" : "tỷ năm"}`;
+    }
+    if (yrs >= 1e6) {
+      const v = yrs / 1e6;
+      const d = v >= 100 ? 0 : (v >= 10 ? 1 : 2);
+      return `${fmtNum(v, d, lang).replace(/[,.]0+$/, "")} ${en ? "million yr" : "triệu năm"}`;
+    }
+    if (yrs >= 100) return `${Math.round(yrs).toLocaleString(en ? "en-US" : "vi-VN")} ${en ? "yr" : "năm"}`;
+    return `${fmtNum(yrs, 1, lang).replace(/[,.]0$/, "")} ${en ? "yr" : "năm"}`;
+  }
+
+  function formatHumanDistance(ly, lang) {
+    const en = lang === "en";
+    if (!Number.isFinite(ly) || ly <= 0) return "";
+    if (ly < 0.000001) {
+      const km = Math.round(ly * 9.461e12);
+      return `${km.toLocaleString(en ? "en-US" : "vi-VN")} km`;
+    }
+    if (ly < 0.01) {
+      const au = ly * 63241.077;
+      return `${fmtNum(au, 2, lang)} AU`;
+    }
+    if (ly >= 1e9) {
+      const v = ly / 1e9;
+      const d = v >= 100 ? 0 : (v >= 10 ? 1 : 2);
+      return `${fmtNum(v, d, lang).replace(/[,.]0+$/, "")} ${en ? "billion ly" : "tỷ năm ánh sáng"}`;
+    }
+    if (ly >= 1e6) {
+      const v = ly / 1e6;
+      const d = v >= 100 ? 0 : (v >= 10 ? 1 : 2);
+      return `${fmtNum(v, d, lang).replace(/[,.]0+$/, "")} ${en ? "million ly" : "triệu năm ánh sáng"}`;
+    }
+    if (ly >= 100) return `${Math.round(ly).toLocaleString(en ? "en-US" : "vi-VN")} ${en ? "ly" : "năm ánh sáng"}`;
+    return `${fmtNum(ly, 2, lang)} ${en ? "ly" : "năm ánh sáng"}`;
+  }
+
+  function formatHumanTravelTimes(ly, lang) {
+    const en = lang === "en";
+    if (!Number.isFinite(ly) || ly <= 0) return "";
+    let atC;
+    if (ly < 0.001) {
+      const mins = ly * 525960;
+      if (mins < 2) atC = `${Math.max(1, Math.round(mins * 60))} ${en ? "sec" : "giây"}`;
+      else if (mins < 120) atC = `${Math.round(mins)} ${en ? "min" : "phút"}`;
+      else atC = `${fmtNum(mins / 60, 1, lang)} ${en ? "hr" : "giờ"}`;
+    } else {
+      atC = formatHumanYears(ly, lang);
+    }
+    const vStr = formatHumanYears(ly * 17635, lang);
+    return `1c: ${atC} • Voyager: ${vStr}`;
+  }
+
+  /* ---------- 3. Verified Scientific Facts Database for Radar HUD ---------- */
+  // Sources: NASA Planetary Fact Sheet, IAU, EHT Collaboration (2019/2022), ESA/Hubble/Chandra.
+  const BODY_FACTS = {
+    Earth: {
+      cat: "planet",
+      rotVi: "23 giờ 56 phút", rotEn: "23 h 56 min",
+      rotNoteVi: "Một vòng tự quay quanh trục, tạo nên chu kỳ ngày đêm trên Trái Đất.",
+      rotNoteEn: "One full axial spin, setting the length of Earth's sidereal day.",
+      massVi: "1,00 M⊕", massEn: "1.00 M⊕",
+      massNoteVi: "5,97×10²⁴ kg — chuẩn để so sánh khối lượng của mọi hành tinh đất đá khác.",
+      massNoteEn: "5.97×10²⁴ kg — baseline mass used to compare all rocky planets.",
+      gravVi: "9,81 m/s²", gravEn: "9.81 m/s²",
+      gravNoteVi: "Chuẩn 1g: trọng lượng bạn đứng trên mặt đất hàng ngày.",
+      gravNoteEn: "Reference 1g surface gravity felt on Earth every day.",
+      escVi: "11,2 km/s", escEn: "11.2 km/s",
+      escNoteVi: "Nhanh gấp ~33 lần tốc độ âm thanh — đủ để tên lửa rời khỏi Trái Đất.",
+      escNoteEn: "About 33× the speed of sound — needed to leave Earth's pull.",
+      distEarthVi: "1,00 AU (từ Mặt Trời)", distEarthEn: "1.00 AU (from Sun)",
+      distEarthNoteVi: "149,6 triệu km — đơn vị thiên văn (1 AU), ánh sáng mất 8 phút 20 giây.",
+      distEarthNoteEn: "149.6 million km — 1 Astronomical Unit (8 min 20 sec light time).",
+      spdVi: "29,8 km/s", spdEn: "29.8 km/s",
+      spdNoteVi: "Trái Đất lao quanh Mặt Trời ở 107.000 km/giờ mỗi ngày.",
+      spdNoteEn: "Earth races around the Sun at ~107,000 km/h.",
+    },
+    Venus: {
+      cat: "planet",
+      rotVi: "243 ngày (ngược)", rotEn: "243 d (retro)",
+      rotNoteVi: "Quay ngược chiều và cực chậm: một ngày dài hơn cả một năm Sao Kim (225 ngày).",
+      rotNoteEn: "Spins backward so slowly that a day lasts longer than its 225-day year.",
+      massVi: "0,815 M⊕", massEn: "0.815 M⊕",
+      massNoteVi: "Nặng bằng khoảng 4/5 Trái Đất — hành tinh giống Trái Đất nhất về cỡ.",
+      massNoteEn: "About four-fifths of Earth's mass — our closest twin in size.",
+      gravVi: "8,87 m/s²", gravEn: "8.87 m/s²",
+      gravNoteVi: "Bằng ~90% trọng lực Trái Đất: người 60 kg nặng ~54 kg ở đây.",
+      gravNoteEn: "About 90% of Earth's gravity: a 60 kg person feels ~54 kg.",
+      escVi: "10,4 km/s", escEn: "10.4 km/s",
+      escNoteVi: "Gần bằng Trái Đất nên rời khỏi Sao Kim cũng tốn lực đẩy tương đương.",
+      escNoteEn: "Almost identical to Earth's escape speed.",
+      distEarthVi: "0,28–1,72 AU", distEarthEn: "0.28–1.72 AU",
+      distEarthNoteVi: "Lúc gần nhất cách 41 triệu km — hành tinh tiến sát Trái Đất nhất.",
+      distEarthNoteEn: "At closest approach (~41 million km), Venus is our nearest planet.",
+      spdVi: "35,0 km/s", spdEn: "35.0 km/s",
+      spdNoteVi: "Nhanh hơn Trái Đất vì quay gần Mặt Trời hơn.",
+      spdNoteEn: "Faster than Earth because it orbits closer to the Sun.",
+    },
+    Moon: {
+      cat: "moon",
+      rotVi: "27,3 ngày", rotEn: "27.3 days",
+      rotNoteVi: "Khoá thuỷ triều với Trái Đất nên luôn quay đúng một mặt về phía ta.",
+      rotNoteEn: "Tidally locked to Earth, always showing the same familiar face.",
+      massVi: "0,0123 M⊕", massEn: "0.0123 M⊕",
+      massNoteVi: "Phải gom ~81 Mặt Trăng mới nặng bằng một Trái Đất.",
+      massNoteEn: "It takes about 81 Moons to equal the mass of Earth.",
+      gravVi: "1,62 m/s²", gravEn: "1.62 m/s²",
+      gravNoteVi: "Chỉ bằng 1/6 Trái Đất — bạn có thể nhảy cao gấp ~6 lần.",
+      gravNoteEn: "Just one-sixth of Earth's gravity — you could jump ~6× higher.",
+      escVi: "2,38 km/s", escEn: "2.38 km/s",
+      escNoteVi: "Chỉ bằng 1/5 Trái Đất nên tàu Apollo rời Mặt Trăng khá dễ.",
+      escNoteEn: "About one-fifth of Earth's, making Apollo launches far easier.",
+      distEarthVi: "384.400 km", distEarthEn: "384,400 km",
+      distEarthNoteVi: "Ánh sáng mất 1,3 giây; máy bay dân dụng bay mất khoảng 17 ngày.",
+      distEarthNoteEn: "Light takes 1.3 seconds; an airliner would fly ~17 days.",
+      spdVi: "1,02 km/s", spdEn: "1.02 km/s",
+      spdNoteVi: "Quay quanh Trái Đất ở ~3.680 km/giờ.",
+      spdNoteEn: "Orbits Earth at ~3,680 km/h.",
+    },
+    Mercury: {
+      cat: "planet",
+      rotVi: "58,6 ngày", rotEn: "58.6 days",
+      massVi: "0,055 M⊕", massEn: "0.055 M⊕",
+      gravVi: "3,70 m/s²", gravEn: "3.70 m/s²",
+      gravNoteVi: "Bằng 38% Trái Đất — tương đương trọng lực Sao Hoả.",
+      gravNoteEn: "38% of Earth's gravity — almost identical to Mars.",
+      escVi: "4,25 km/s", escEn: "4.25 km/s",
+      distEarthVi: "0,52–1,48 AU", distEarthEn: "0.52–1.48 AU",
+      spdVi: "47,4 km/s", spdEn: "47.4 km/s",
+      spdNoteVi: "Hành tinh chạy nhanh nhất Hệ Mặt Trời.",
+      spdNoteEn: "The fastest-orbiting planet in the Solar System.",
+    },
+    Mars: {
+      cat: "planet",
+      rotVi: "24 giờ 37 phút", rotEn: "24 h 37 min",
+      rotNoteVi: "Một ngày (sol) trên Sao Hoả dài hơn Trái Đất đúng 37 phút.",
+      rotNoteEn: "A Martian sol is just 37 minutes longer than an Earth day.",
+      massVi: "0,107 M⊕", massEn: "0.107 M⊕",
+      gravVi: "3,72 m/s²", gravEn: "3.72 m/s²",
+      gravNoteVi: "Bằng 38% Trái Đất: người 60 kg cảm giác chỉ ~23 kg.",
+      gravNoteEn: "38% of Earth's gravity: a 60 kg person feels ~23 kg.",
+      escVi: "5,03 km/s", escEn: "5.03 km/s",
+      distEarthVi: "0,37–2,68 AU", distEarthEn: "0.37–2.68 AU",
+      spdVi: "24,1 km/s", spdEn: "24.1 km/s",
+    },
+    Jupiter: {
+      cat: "planet",
+      rotVi: "9 giờ 55 phút", rotEn: "9 h 55 min",
+      rotNoteVi: "Tự quay nhanh nhất Hệ Mặt Trời dù là hành tinh lớn nhất.",
+      rotNoteEn: "Fastest-spinning planet despite being the largest.",
+      massVi: "317,8 M⊕", massEn: "317.8 M⊕",
+      massNoteVi: "Nặng gấp hơn 2,5 lần tất cả các hành tinh khác cộng lại.",
+      massNoteEn: "Over 2.5× more massive than all other planets combined.",
+      gravVi: "24,8 m/s²", gravEn: "24.8 m/s²",
+      escVi: "59,5 km/s", escEn: "59.5 km/s",
+      distEarthVi: "3,9–6,5 AU", distEarthEn: "3.9–6.5 AU",
+      spdVi: "13,1 km/s", spdEn: "13.1 km/s",
+    },
+    Saturn: {
+      cat: "planet",
+      rotVi: "10 giờ 39 phút", rotEn: "10 h 39 min",
+      rotNoteVi: "Quay cực nhanh khiến bầu xích đạo Sao Thổ phình dẹt rõ rệt.",
+      rotNoteEn: "Rapid spin visibly flattens Saturn's poles and bulges its equator.",
+      massVi: "95,2 M⊕", massEn: "95.2 M⊕",
+      gravVi: "10,4 m/s²", gravEn: "10.4 m/s²",
+      escVi: "35,5 km/s", escEn: "35.5 km/s",
+      distEarthVi: "8,0–11,1 AU", distEarthEn: "8.0–11.1 AU",
+      spdVi: "9,68 km/s", spdEn: "9.68 km/s",
+    },
+    Uranus: {
+      cat: "planet",
+      rotVi: "17 giờ 14 phút (ngược)", rotEn: "17 h 14 min (retro)",
+      massVi: "14,5 M⊕", massEn: "14.5 M⊕",
+      gravVi: "8,87 m/s²", gravEn: "8.87 m/s²",
+      escVi: "21,3 km/s", escEn: "21.3 km/s",
+      distEarthVi: "17,2–21,1 AU", distEarthEn: "17.2–21.1 AU",
+      spdVi: "6,80 km/s", spdEn: "6.80 km/s",
+    },
+    Neptune: {
+      cat: "planet",
+      rotVi: "16 giờ 6 phút", rotEn: "16 h 6 min",
+      massVi: "17,1 M⊕", massEn: "17.1 M⊕",
+      gravVi: "11,2 m/s²", gravEn: "11.2 m/s²",
+      escVi: "23,5 km/s", escEn: "23.5 km/s",
+      distEarthVi: "28,8–31,3 AU", distEarthEn: "28.8–31.3 AU",
+      spdVi: "5,43 km/s", spdEn: "5.43 km/s",
+    },
+    Pluto: {
+      cat: "planet",
+      rotVi: "6,4 ngày (ngược)", rotEn: "6.4 d (retro)",
+      massVi: "0,0022 M⊕", massEn: "0.0022 M⊕",
+      gravVi: "0,62 m/s²", gravEn: "0.62 m/s²",
+      gravNoteVi: "Chỉ bằng 6% Trái Đất — một cú bước mạnh đủ bật lên như bay.",
+      gravNoteEn: "Just 6% of Earth's gravity — a brisk step feels like floating.",
+      escVi: "1,21 km/s", escEn: "1.21 km/s",
+      distEarthVi: "28,7–50,3 AU", distEarthEn: "28.7–50.3 AU",
+      spdVi: "4,67 km/s", spdEn: "4.67 km/s",
+    },
+    Sun: {
+      cat: "star",
+      tempVi: "5.778 K", tempEn: "5,778 K",
+      tempNoteVi: "Nhiệt độ bề mặt quang cầu; lõi bên trong nóng tới ~15 triệu K.",
+      tempNoteEn: "Photosphere temperature; the core burns at ~15 million K.",
+      radVi: "1,00 R☉ (696.340 km)", radEn: "1.00 R☉ (696,340 km)",
+      radNoteVi: "Bằng ~109 lần bán kính Trái Đất — chứa vừa 1,3 triệu Trái Đất.",
+      radNoteEn: "109× Earth's radius — big enough to hold 1.3 million Earths.",
+      massVi: "1,00 M☉", massEn: "1.00 M☉",
+      massNoteVi: "Chiếm 99,86% tổng khối lượng toàn bộ Hệ Mặt Trời.",
+      massNoteEn: "Holds 99.86% of the entire Solar System's mass.",
+      lumVi: "1,00 L☉", lumEn: "1.00 L☉",
+      lumNoteVi: "Chuẩn độ sáng của thiên văn học (~3,83×10²⁶ W).",
+      lumNoteEn: "Astronomy's baseline luminosity (~3.83×10²⁶ W).",
+      distVi: "1,00 AU (8 phút ánh sáng)", distEn: "1.00 AU (8 light-min)",
+    },
+    Betelgeuse: {
+      cat: "star",
+      tempVi: "≈ 3.600 K", tempEn: "≈ 3,600 K",
+      tempNoteVi: "Mát hơn Mặt Trời nhiều nên tỏa ánh sáng cam đỏ rực rỡ.",
+      tempNoteEn: "Much cooler than the Sun, giving it a deep orange-red glow.",
+      radVi: "≈ 764 R☉", radEn: "≈ 764 R☉",
+      radNoteVi: "Đặt vào tâm Hệ Mặt Trời sẽ nuốt trọn Sao Thủy, Sao Kim, Trái Đất và Sao Hoả.",
+      radNoteEn: "Placed at the Sun's spot, it would engulf Mercury through Mars.",
+      massVi: "≈ 16,5–19 M☉", massEn: "≈ 16.5–19 M☉",
+      massNoteVi: "Sao siêu khổng lồ đỏ đang ở cuối đời, có thể nổ siêu tân tinh trong 100.000 năm tới.",
+      massNoteEn: "A late-stage red supergiant expected to go supernova within ~100,000 yr.",
+      lumVi: "≈ 126.000 L☉", lumEn: "≈ 126,000 L☉",
+      lumNoteVi: "Sáng hơn Mặt Trời hơn một trăm nghìn lần.",
+      lumNoteEn: "More than a hundred thousand times brighter than the Sun.",
+      distVi: "≈ 548 năm ánh sáng", distEn: "≈ 548 ly",
+      distNoteVi: "Ánh sáng ta thấy đêm nay đã lên đường từ thời cuối thế kỷ 15.",
+      distNoteEn: "Tonight's starlight left Betelgeuse around the late 15th century.",
+    },
+    M16: {
+      cat: "nebula",
+      widthVi: "≈ 70 × 55 năm ánh sáng", widthEn: "≈ 70 × 55 ly",
+      widthNoteVi: "Riêng cột bụi lớn nhất ở Cột Sáng Tạo đã cao gần 4–5 năm ánh sáng.",
+      widthNoteEn: "The tallest pillar inside the Pillars of Creation spans ~4–5 ly.",
+      distVi: "≈ 6.500 năm ánh sáng", distEn: "≈ 6,500 ly",
+      distNoteVi: "Nằm trong nhánh Nhân Mã–Thuyền Để của Ngân Hà.",
+      distNoteEn: "Lies in the Sagittarius–Carina spiral arm of the Milky Way.",
+      kindVi: "Tinh vân phát xạ (vùng H II)", kindEn: "Emission nebula (H II region)",
+      kindNoteVi: "Khí hydro bị bức xạ từ cụm sao trẻ NGC 6611 đốt nóng và phát sáng.",
+      kindNoteEn: "Hydrogen gas energized and sculpted by young stars in NGC 6611.",
+    },
+    M42: {
+      cat: "nebula",
+      widthVi: "≈ 24 năm ánh sáng", widthEn: "≈ 24 ly",
+      distVi: "≈ 1.344 năm ánh sáng", distEn: "≈ 1,344 ly",
+      kindVi: "Tinh vân phát xạ (vùng H II)", kindEn: "Emission nebula (H II region)",
+    },
+    M31: {
+      cat: "galaxy",
+      widthVi: "≈ 152.000 năm ánh sáng", widthEn: "≈ 152,000 ly",
+      widthNoteVi: "Rộng gần gấp 1,5 lần Dải Ngân Hà của chúng ta.",
+      widthNoteEn: "Roughly 1.5× wider across than our own Milky Way.",
+      distVi: "≈ 2,54 triệu năm ánh sáng", distEn: "≈ 2.54 million ly",
+      distNoteVi: "Vật thể xa nhất mắt thường thấy được trên trời tối.",
+      distNoteEn: "The farthest object visible to the naked eye under dark skies.",
+      countVi: "≈ 1 nghìn tỷ sao", countEn: "≈ 1 trillion stars",
+      countNoteVi: "Gấp khoảng 2–4 lần số ngôi sao trong Ngân Hà.",
+      countNoteEn: "Roughly 2–4× as many stars as the Milky Way.",
+    },
+    M87: {
+      cat: "galaxy",
+      widthVi: "≈ 132.000 năm ánh sáng", widthEn: "≈ 132,000 ly",
+      distVi: "≈ 53,5 triệu năm ánh sáng", distEn: "≈ 53.5 million ly",
+      countVi: "≈ 1–2 nghìn tỷ sao", countEn: "≈ 1–2 trillion stars",
+    },
+    Perseus: {
+      cat: "galaxy",
+      widthVi: "≈ 11 triệu năm ánh sáng", widthEn: "≈ 11 million ly",
+      widthNoteVi: "Một trong những cấu trúc lớn nhất trong vũ trụ lân cận.",
+      widthNoteEn: "One of the most massive objects in the nearby universe.",
+      distVi: "≈ 240 triệu năm ánh sáng", distEn: "≈ 240 million ly",
+      distNoteVi: "Ánh sáng rời cụm này khi khủng long mới bắt đầu xuất hiện trên Trái Đất.",
+      distNoteEn: "Its light left around the dawn of the dinosaurs on Earth.",
+      countVi: "≈ 1.000+ thiên hà", countEn: "≈ 1,000+ galaxies",
+      countNoteVi: "Chìm trong quầng khí X nóng hàng chục triệu độ.",
+      countNoteEn: "Embedded inside X-ray gas heated to tens of millions of degrees.",
+    },
+  };
+
+  function calcRsKm(massSun) {
+    if (!Number.isFinite(massSun) || massSun <= 0) return NaN;
+    return (2 * G_SI * (massSun * M_SUN_KG)) / (C_MS * C_MS) / 1000;
+  }
+
+  function formatRs(massSun, lang) {
+    const en = lang === "en";
+    const km = calcRsKm(massSun);
+    if (!Number.isFinite(km)) return "";
+    if (km >= 1e9) return `≈ ${fmtNum(km / 1e9, 1, lang)} ${en ? "billion km" : "tỷ km"}`;
+    if (km >= 1e6) return `≈ ${fmtNum(km / 1e6, 1, lang)} ${en ? "million km" : "triệu km"}`;
+    if (km >= 1000) return `≈ ${Math.round(km).toLocaleString(en ? "en-US" : "vi-VN")} km`;
+    return `≈ ${fmtNum(km, 1, lang)} km`;
+  }
+
+  function buildRadarMetrics(obj, lang) {
+    if (!obj) return [];
+    const en = lang === "en";
+    const id = obj.id || "";
+    const out = [];
+    const push = (key, labelVi, labelEn, val, note) => {
+      if (!val || val === "--" || val === "—") return;
+      out.push({ key, label: en ? labelEn : labelVi, value: String(val), note: note || "" });
+    };
+
+    // Black holes (computed from verified massSun)
+    if (obj.type === "blackhole" || (obj.bh && Number.isFinite(obj.bh.massSun))) {
+      const mSun = obj.bh && obj.bh.massSun;
+      const rawNote = en ? (obj.massNoteEn || "") : (obj.massNoteVi || "");
+      const compactMass = rawNote.replace(/\s*\([^)]*\)\s*/g, "").trim() || (mSun ? `${mSun.toExponential(1)} M☉` : "");
+      const srcMatch = /\(([^)]+)\)/.exec(rawNote);
+      const srcTxt = srcMatch ? ` (${srcMatch[1]})` : "";
+      push("mass", "Khối lượng", "Mass", compactMass, en ? `Measured from orbiting stars or EHT imaging${srcTxt}.` : `Đo từ quỹ đạo sao quay quanh hoặc ảnh EHT${srcTxt}.`);
+      if (Number.isFinite(mSun)) {
+        const rsTxt = formatRs(mSun, lang);
+        const rsKm = calcRsKm(mSun);
+        const note = rsKm > 1e8
+          ? (en ? "Wider than the orbit of Pluto across its shadow!" : "Lớn hơn cả quỹ đạo nhiều hành tinh trong Hệ Mặt Trời.")
+          : rsKm > 1e6
+            ? (en ? "About a fifth of Mercury's distance from the Sun." : "Gần bằng 1/5 khoảng cách từ Mặt Trời tới Sao Thủy.")
+            : (en ? "Smaller than a single major city on Earth." : "Nhỏ gọn hơn cả một thành phố lớn trên Trái Đất.");
+        push("rs", "Chân trời", "Event horizon", rsTxt, note);
+      }
+      const dTxt = Number.isFinite(obj.distLy) ? formatHumanDistance(obj.distLy, lang) : (obj.dist || "");
+      push("dist", "Khoảng cách", "Distance", dTxt, en ? "Distance from Earth to this black hole." : "Khoảng cách từ Trái Đất tới hố đen này.");
+      return out;
+    }
+
+    // Perseus or named curated bodies
+    const f = BODY_FACTS[id] || (/perseus/i.test(id) || /anh tiên/i.test(obj.vi || "") && /cụm|đám/i.test(obj.vi || "") ? BODY_FACTS.Perseus : null);
+    if (f) {
+      if (f.cat === "planet" || f.cat === "moon") {
+        push("rot", "Tự quay", "Rotation", en ? f.rotEn : f.rotVi, en ? f.rotNoteEn : f.rotNoteVi);
+        push("mass", "Khối lượng", "Mass", en ? f.massEn : f.massVi, en ? f.massNoteEn : f.massNoteVi);
+        push("grav", "Trọng lực", "Gravity", en ? f.gravEn : f.gravVi, en ? f.gravNoteEn : f.gravNoteVi);
+        push("esc", "Thoát ly", "Escape vel.", en ? f.escEn : f.escVi, en ? f.escNoteEn : f.escNoteVi);
+        push("distEarth", id === "Earth" ? "Cách Mặt Trời" : "Khoảng cách TĐ", id === "Earth" ? "From Sun" : "From Earth", en ? f.distEarthEn : f.distEarthVi, en ? f.distEarthNoteEn : f.distEarthNoteVi);
+        push("spd", "Tốc độ quỹ đạo", "Orbit speed", en ? f.spdEn : f.spdVi, en ? f.spdNoteEn : f.spdNoteVi);
+      } else if (f.cat === "star") {
+        push("temp", "Nhiệt độ", "Temp", en ? f.tempEn : f.tempVi, en ? f.tempNoteEn : f.tempNoteVi);
+        push("rad", "Bán kính", "Radius", en ? f.radEn : f.radVi, en ? f.radNoteEn : f.radNoteVi);
+        push("mass", "Khối lượng", "Mass", en ? f.massEn : f.massVi, en ? f.massNoteEn : f.massNoteVi);
+        push("lum", "Độ sáng", "Luminosity", en ? f.lumEn : f.lumVi, en ? f.lumNoteEn : f.lumNoteVi);
+        push("dist", "Khoảng cách", "Distance", en ? f.distEn : f.distVi, en ? f.distNoteEn : f.distNoteVi);
+      } else if (f.cat === "nebula") {
+        push("width", "Bề rộng", "Span", en ? f.widthEn : f.widthVi, en ? f.widthNoteEn : f.widthNoteVi);
+        push("dist", "Khoảng cách", "Distance", en ? f.distEn : f.distVi, en ? f.distNoteEn : f.distNoteVi);
+        push("kind", "Loại", "Type", en ? f.kindEn : f.kindVi, en ? f.kindNoteEn : f.kindNoteVi);
+      } else if (f.cat === "galaxy") {
+        push("width", "Bề rộng", "Span", en ? f.widthEn : f.widthVi, en ? f.widthNoteEn : f.widthNoteVi);
+        push("dist", "Khoảng cách", "Distance", en ? f.distEn : f.distVi, en ? f.distNoteEn : f.distNoteVi);
+        push("count", id === "Perseus" ? "Số thiên hà" : "Số sao", id === "Perseus" ? "Galaxies" : "Stars", en ? f.countEn : f.countVi, en ? f.countNoteEn : f.countNoteVi);
+      }
+      return out;
+    }
+
+    // Fallback: only strictly real attributes present on the object itself (never fabricate)
+    if (obj.type === "nebula") {
+      push("dist", "Khoảng cách", "Distance", Number.isFinite(obj.distLy) ? formatHumanDistance(obj.distLy, lang) : "", "");
+      push("kind", "Loại", "Type", en ? "Nebula" : "Tinh vân", "");
+    } else if (obj.type === "galaxy" || obj.type === "galaxy_cluster") {
+      push("dist", "Khoảng cách", "Distance", Number.isFinite(obj.distLy) ? formatHumanDistance(obj.distLy, lang) : "", "");
+      if (Number.isFinite(obj.galaxyCount)) {
+        push("count", "Số thiên hà", "Galaxies", `≈ ${obj.galaxyCount.toLocaleString(en ? "en-US" : "vi-VN")}`, "");
+      }
+    } else if (obj.type === "star") {
+      if (Number.isFinite(obj.tempK)) push("temp", "Nhiệt độ", "Temp", `${Math.round(obj.tempK).toLocaleString(en ? "en-US" : "vi-VN")} K`, "");
+      if (Number.isFinite(obj.distLy)) push("dist", "Khoảng cách", "Distance", formatHumanDistance(obj.distLy, lang), "");
+    } else if (obj.type === "exoplanet" || obj.type === "planet") {
+      if (Number.isFinite(obj.gravityG)) push("grav", "Trọng lực", "Gravity", `${fmtNum(obj.gravityG * 9.81, 2, lang)} m/s²`, "");
+      if (Number.isFinite(obj.periodDays)) push("period", "Chu kỳ QĐ", "Orbit period", `${fmtNum(obj.periodDays, 1, lang)} ${en ? "days" : "ngày"}`, "");
+      if (Number.isFinite(obj.distLy)) push("dist", "Cách T.Đất", "From Earth", formatHumanDistance(obj.distLy, lang), "");
+    }
+    return out;
+  }
+
+  /* ---------- 4. DOM Radar Ring Controller ---------- */
+  const EYE_OPEN_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 12s3.7-6.8 9.8-6.8 9.8 6.8 9.8 6.8-3.7 6.8-9.8 6.8S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+  const EYE_OFF_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.4A10.7 10.7 0 0 1 12 5.2c6.1 0 9.8 6.8 9.8 6.8a18.2 18.2 0 0 1-3.1 4.1"/><path d="M6.3 6.3A17.8 17.8 0 0 0 2.2 12s3.7 6.8 9.8 6.8a10 10 0 0 0 3.7-.7"/></svg>';
+
+  const state = {
+    root: null,
+    svg: null,
+    calloutsWrap: null,
+    topBar: null,
+    nameBtn: null,
+    nameTxt: null,
+    eyeBtn: null,
+    explainEl: null,
+    explainTxt: null,
+    zen: false,
+    activeKey: "",
+    lastTargetId: "",
+    lastLang: "",
+    metrics: [],
+    rafId: 0,
+    hooks: null,
+    detailEnhanced: false,
+  };
+
+  function svgEl(tag, attrs) {
+    const el = global.document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  }
+
+  function ensureDom() {
+    if (state.root || !global.document) return state.root;
+    const stage = global.document.getElementById("sky-stage");
+    if (!stage) return null;
+    const root = global.document.createElement("div");
+    root.id = "radar-hud";
+    root.hidden = true;
+    root.setAttribute("role", "region");
+    root.setAttribute("aria-label", "Radar telemetry");
+
+    const svg = svgEl("svg", { class: "rh-svg", "aria-hidden": "true" });
+    const calloutsWrap = global.document.createElement("div");
+    calloutsWrap.className = "rh-callouts";
+
+    const topBar = global.document.createElement("div");
+    topBar.className = "rh-top-bar";
+
+    const nameBtn = global.document.createElement("button");
+    nameBtn.type = "button";
+    nameBtn.id = "rh-btn-info";
+    nameBtn.className = "rh-name-pill";
+    const nameTxt = global.document.createElement("span");
+    nameTxt.className = "rh-name-text";
+    const ico = global.document.createElement("span");
+    ico.className = "rh-info-ico";
+    ico.textContent = "ⓘ";
+    ico.setAttribute("aria-hidden", "true");
+    nameBtn.append(nameTxt, ico);
+
+    const eyeBtn = global.document.createElement("button");
+    eyeBtn.type = "button";
+    eyeBtn.id = "rh-btn-eye";
+    eyeBtn.className = "rh-eye-btn";
+    eyeBtn.innerHTML = EYE_OPEN_SVG;
+    eyeBtn.setAttribute("aria-pressed", "false");
+
+    topBar.append(nameBtn, eyeBtn);
+
+    const explainEl = global.document.createElement("div");
+    explainEl.id = "rh-explain";
+    explainEl.className = "rh-explain";
+    explainEl.hidden = true;
+    explainEl.setAttribute("role", "status");
+    explainEl.setAttribute("aria-live", "polite");
+    const explainTxt = global.document.createElement("span");
+    const explainClose = global.document.createElement("button");
+    explainClose.type = "button";
+    explainClose.className = "rh-explain-close";
+    explainClose.textContent = "✕";
+    explainClose.setAttribute("aria-label", "Close");
+    explainClose.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setActiveMetric("");
+    });
+    explainEl.append(explainTxt, explainClose);
+
+    nameBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state.hooks && typeof state.hooks.onOpenDetail === "function") state.hooks.onOpenDetail();
+    });
+    eyeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleZen();
+    });
+
+    root.append(svg, calloutsWrap, topBar, explainEl);
+    stage.appendChild(root);
+
+    state.root = root;
+    state.svg = svg;
+    state.calloutsWrap = calloutsWrap;
+    state.topBar = topBar;
+    state.nameBtn = nameBtn;
+    state.nameTxt = nameTxt;
+    state.eyeBtn = eyeBtn;
+    state.explainEl = explainEl;
+    state.explainTxt = explainTxt;
+    return root;
+  }
+
+  function setActiveMetric(key) {
+    state.activeKey = state.activeKey === key ? "" : key;
+    if (!state.calloutsWrap || !state.explainEl) return;
+    const btns = state.calloutsWrap.querySelectorAll(".rh-callout");
+    btns.forEach((b) => b.setAttribute("aria-expanded", b.dataset.key === state.activeKey ? "true" : "false"));
+    const m = state.metrics.find((x) => x.key === state.activeKey);
+    if (global.document.body) global.document.body.classList.toggle("rh-explain-open", !!(m && m.note));
+    if (m && m.note) {
+      state.explainTxt.innerHTML = "";
+      const st = global.document.createElement("strong");
+      st.textContent = `${m.label}: ${m.value}`;
+      const sp = global.document.createElement("span");
+      sp.textContent = " — " + m.note;
+      state.explainTxt.append(st, sp);
+      state.explainEl.hidden = false;
+    } else {
+      state.explainEl.hidden = true;
+    }
+  }
+
+  function toggleZen(forceVal) {
+    state.zen = typeof forceVal === "boolean" ? forceVal : !state.zen;
+    if (!state.root) return;
+    state.root.classList.toggle("rh-zen", state.zen);
+    if (global.document.body) global.document.body.classList.toggle("rh-zen-active", state.zen);
+    state.eyeBtn.innerHTML = state.zen ? EYE_OFF_SVG : EYE_OPEN_SVG;
+    state.eyeBtn.setAttribute("aria-pressed", state.zen ? "true" : "false");
+    const en = state.hooks && state.hooks.getLang() === "en";
+    state.eyeBtn.setAttribute("aria-label", state.zen ? (en ? "Show radar HUD" : "Hiện thông số") : (en ? "Hide HUD to admire" : "Ẩn thông số để ngắm"));
+    state.eyeBtn.title = state.eyeBtn.getAttribute("aria-label");
+    if (state.zen) setActiveMetric("");
+  }
+
+  function buildCallouts(obj, lang) {
+    const isShortLand = global.innerHeight <= 400 && global.innerWidth > global.innerHeight;
+    const isPortrait = global.innerWidth <= 520;
+    const maxItems = isShortLand ? 2 : (isPortrait ? 4 : 6);
+    state.metrics = buildRadarMetrics(obj, lang).slice(0, maxItems);
+    state.calloutsWrap.innerHTML = "";
+    state.metrics.forEach((m) => {
+      const btn = global.document.createElement("button");
+      btn.type = "button";
+      btn.className = "rh-callout";
+      btn.dataset.key = m.key;
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", `${m.label}: ${m.value}${m.note ? ". " + m.note : ""}`);
+      const lbl = global.document.createElement("span");
+      lbl.className = "rh-callout-lbl";
+      lbl.textContent = m.label;
+      const val = global.document.createElement("span");
+      val.className = "rh-callout-val";
+      val.textContent = m.value;
+      btn.append(lbl, val);
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setActiveMetric(m.key);
+      });
+      state.calloutsWrap.appendChild(btn);
+    });
+    if (state.activeKey) setActiveMetric("");
+  }
+
+  function renderFrame() {
+    if (!state.hooks || !state.root) return;
+    const active = state.hooks.isActive();
+    const detEl = global.document.getElementById("detail-sheet");
+    const detOpen = !!(detEl && !detEl.classList.contains("hidden"));
+    if (global.document.body) global.document.body.classList.toggle("rh-detail-open", detOpen && active);
+    if (!active) {
+      state.root.hidden = true;
+      state.lastTargetId = "";
+      if (global.document.body) {
+        global.document.body.classList.remove("rh-zen-active", "rh-explain-open", "rh-detail-open");
+      }
+      return;
+    }
+    const obj = state.hooks.getTarget();
+    const lang = state.hooks.getLang();
+    const en = lang === "en";
+    if (!obj) { state.root.hidden = true; return; }
+
+    const stage = global.document.getElementById("sky-stage");
+    const cw = (stage && stage.clientWidth) || global.innerWidth;
+    const ch = (stage && stage.clientHeight) || global.innerHeight;
+    const cx = cw * 0.5;
+    const cy = ch * 0.5;
+
+    const wasHidden = state.root.hidden;
+    state.root.hidden = false;
+    { const ckh = global.document.getElementById("ck-hint"); if (ckh) ckh.remove(); }
+    state.root.setAttribute("aria-label", en ? `Radar info for ${state.hooks.getTitle(obj)}` : `Thông số radar của ${state.hooks.getTitle(obj)}`);
+
+    const title = state.hooks.getTitle(obj);
+    if (state.nameTxt.textContent !== title) state.nameTxt.textContent = title;
+    state.nameBtn.setAttribute("aria-label", en ? `Open full profile for ${title}` : `Mở hồ sơ đầy đủ của ${title}`);
+    state.eyeBtn.setAttribute("aria-label", state.zen ? (en ? "Show radar HUD" : "Hiện thông số") : (en ? "Hide HUD to admire" : "Ẩn thông số để ngắm"));
+    state.eyeBtn.title = state.eyeBtn.getAttribute("aria-label");
+
+    const sig = `${obj.id}:${lang}:${(global.innerHeight <= 400 && global.innerWidth > global.innerHeight) ? "s" : (global.innerWidth <= 520 ? "c" : "d")}`;
+    if (sig !== state.lastTargetId || wasHidden) {
+      state.lastTargetId = sig;
+      buildCallouts(obj, lang);
+      state.root.classList.remove("rh-entering");
+      void state.root.offsetWidth;
+      state.root.classList.add("rh-entering");
+    }
+
+    // Compute projected object radius from orbit camera distance & FOV (46 deg)
+    const dist = Math.max(1.03, Number(state.hooks.getOrbitDist()) || 3.2);
+    const extent = Number(state.hooks.getExtent()) || 1.0;
+    const fovRad = 46 * Math.PI / 180;
+    const focalPx = (ch * 0.5) / Math.tan(fovRad * 0.5);
+    const sinA = Math.min(0.995, extent / Math.max(extent + 0.02, dist));
+    const objR = Math.tan(Math.asin(sinA)) * focalPx;
+
+    const portrait = cw <= 520;
+    const shortLand = cw > ch && ch <= 480;
+    const maxRingR = Math.max(56, Math.min(cw * (portrait ? 0.36 : 0.42), ch * (shortLand ? 0.34 : 0.375)));
+    const minRingR = portrait ? 64 : (shortLand ? 54 : 84);
+    const ringR = Math.max(minRingR, Math.min(maxRingR, objR * 1.12));
+    const zoomedIn = dist < Math.max(1.9, extent * 1.85) && !shortLand && !portrait;
+
+    // Position top name pill neatly above the ring (never kissing north tick or overlapping moon button!)
+    if (state.topBar) {
+      const minTop = portrait ? 104 : (shortLand ? 6 : 16);
+      const pillY = Math.max(minTop, Math.min(cy - ringR - 58, ch * (portrait ? 0.24 : 0.28)));
+      state.topBar.style.top = `${pillY.toFixed(1)}px`;
+    }
+
+    // Draw thin graduated ring + ticks (hidden when zoomed close to surface so dots never stab onto continents!)
+    state.svg.setAttribute("viewBox", `0 0 ${cw} ${ch}`);
+    const parts = [];
+    if (!zoomedIn && !portrait) {
+      parts.push(`<circle class="rh-ring-outer" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(ringR + 7).toFixed(1)}" />`);
+      parts.push(`<circle class="rh-ring-arc" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${ringR.toFixed(1)}" />`);
+      for (let deg = 0; deg < 360; deg += 15) {
+        const a = deg * Math.PI / 180;
+        const major = deg % 90 === 0;
+        const r0 = ringR + (major ? -5 : 1);
+        const r1 = ringR + (major ? 10 : 5);
+        parts.push(`<line class="${major ? "rh-ring-tick-major" : "rh-ring-tick"}" x1="${(cx + Math.cos(a) * r0).toFixed(1)}" y1="${(cy + Math.sin(a) * r0).toFixed(1)}" x2="${(cx + Math.cos(a) * r1).toFixed(1)}" y2="${(cy + Math.sin(a) * r1).toFixed(1)}" />`);
+      }
+    }
+
+    // Position callouts neatly around ring (capped close to ring on widescreen; docked clear of disk on mobile)
+    const n = state.metrics.length;
+    const btns = state.calloutsWrap.children;
+    const topSafe = portrait ? 156 : (shortLand ? 48 : 118);
+    const botSafe = portrait ? 152 : (shortLand ? 10 : 118);
+    const sideSafe = portrait ? 10 : (shortLand ? 12 : 20);
+    const rightRailSafe = (!portrait && !shortLand && cw >= 640) ? 168 : sideSafe;
+
+    const angleTables = {
+      1: [-28],
+      2: [-152, -28],
+      3: [-150, -30, 150],
+      4: [-148, -32, 148, 32],
+      5: [-150, -30, 180, 148, 32],
+      6: [-148, 180, 148, -32, 0, 32],
+    };
+    const angles = angleTables[n] || angleTables[4];
+    const placedLeft = [], placedRight = [];
+
+    for (let i = 0; i < n && i < btns.length; i++) {
+      const btn = btns[i];
+      const deg = angles[i];
+      const rad = deg * Math.PI / 180;
+      const isLeft = Math.cos(rad) < -0.05;
+      btn.classList.toggle("rh-side-left", isLeft);
+
+      const ax = cx + Math.cos(rad) * ringR;
+      const ay = cy + Math.sin(rad) * ringR;
+
+      const bw = Math.min(btn.offsetWidth || (portrait ? 126 : 156), cw * 0.44);
+      const bh = btn.offsetHeight || 44;
+      const maxSpread = portrait ? 18 : Math.min(118, cw * 0.095);
+      const lead = zoomedIn ? 14 : (shortLand ? 18 : maxSpread);
+
+      let lx, ly;
+      if (zoomedIn || shortLand) {
+        lx = isLeft ? sideSafe : (cw - rightRailSafe - bw);
+        ly = cy + Math.sin(rad) * Math.min(ch * (shortLand ? 0.25 : 0.28), ringR * 0.85) - bh * 0.5;
+      } else if (portrait) {
+        // Place portrait metrics clearly ABOVE (upper 2) & BELOW (lower 2) the central disk
+        lx = isLeft ? sideSafe : (cw - sideSafe - bw);
+        ly = Math.sin(rad) < 0 ? topSafe : (ch - botSafe - bh);
+      } else {
+        const tx = cx + Math.cos(rad) * (ringR + lead);
+        const ty = cy + Math.sin(rad) * (ringR + lead);
+        lx = isLeft ? tx - bw : tx;
+        ly = ty - bh * 0.5;
+      }
+
+      lx = Math.max(sideSafe, Math.min(cw - (isLeft ? sideSafe : rightRailSafe) - bw, lx));
+      ly = Math.max(topSafe, Math.min(ch - botSafe - bh, ly));
+      (isLeft ? placedLeft : placedRight).push({ btn, ax, ay, lx, ly, bw, bh, isLeft });
+    }
+
+    const relaxSide = (list) => {
+      const gap = 8;
+      list.sort((a, b) => a.ly - b.ly);
+      for (let i = 1; i < list.length; i++) {
+        const prev = list[i - 1], cur = list[i];
+        if (cur.ly < prev.ly + prev.bh + gap) cur.ly = prev.ly + prev.bh + gap;
+      }
+      if (list.length) {
+        const over = list[list.length - 1].ly + list[list.length - 1].bh - (ch - botSafe);
+        if (over > 0) {
+          for (let i = list.length - 1; i >= 0; i--) {
+            list[i].ly -= over;
+            if (i > 0 && list[i - 1].ly + list[i - 1].bh + gap > list[i].ly) {
+              list[i - 1].ly = list[i].ly - list[i - 1].bh - gap;
+            }
+          }
+        }
+        if (list[0].ly < topSafe) {
+          const shift = topSafe - list[0].ly;
+          list.forEach((it) => { it.ly = Math.min(ch - botSafe - it.bh, it.ly + shift); });
+        }
+      }
+      list.forEach((it) => {
+        it.btn.style.left = `${it.lx.toFixed(1)}px`;
+        it.btn.style.top = `${it.ly.toFixed(1)}px`;
+        if (!zoomedIn && !portrait) {
+          const ex = it.isLeft ? it.lx + it.bw : it.lx;
+          const ey = it.ly + it.bh * 0.5;
+          const mx = it.isLeft ? ex + 10 : ex - 10;
+          parts.push(`<polyline class="rh-leader" points="${it.ax.toFixed(1)},${it.ay.toFixed(1)} ${mx.toFixed(1)},${ey.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" />`);
+          parts.push(`<circle class="rh-anchor-ring" cx="${it.ax.toFixed(1)}" cy="${it.ay.toFixed(1)}" r="4.5" />`);
+          parts.push(`<circle class="rh-leader-dot" cx="${it.ax.toFixed(1)}" cy="${it.ay.toFixed(1)}" r="2.2" />`);
+        }
+      });
+    };
+    relaxSide(placedLeft);
+    relaxSide(placedRight);
+
+    state.svg.innerHTML = parts.join("");
+  }
+
+  function tick() {
+    renderFrame();
+    state.rafId = global.requestAnimationFrame(tick);
+  }
+
+  function attach(hooks) {
+    state.hooks = hooks;
+    if (!ensureDom()) return;
+    if (!state.rafId && global.requestAnimationFrame) {
+      state.rafId = global.requestAnimationFrame(tick);
+    }
+    global.addEventListener("resize", renderFrame);
+  }
+
+  /* ---------- 5. Collapsible 2-Column Thin-Ruled Profile Enhancement (#detail-sheet) ---------- */
+  function makeSection(id, label, open) {
+    const det = global.document.createElement("details");
+    det.className = "rh-sec";
+    det.id = "rh-sec-" + id;
+    if (open) det.open = true;
+    const sum = global.document.createElement("summary");
+    sum.id = "rh-sum-" + id;
+    sum.textContent = label;
+    const body = global.document.createElement("div");
+    body.className = "rh-sec-body";
+    det.append(sum, body);
+    return { det, sum, body };
+  }
+
+  function enhanceDetailSheet(obj, lang) {
+    const doc = global.document;
+    if (!doc) return;
+    const fullWrap = doc.querySelector('#detail-sheet [data-tier="full"]');
+    if (!fullWrap) return;
+    const en = lang === "en";
+
+    if (!state.detailEnhanced) {
+      state.detailEnhanced = true;
+      const group = doc.createElement("div");
+      group.id = "rh-sec-group";
+      group.className = "rh-sec-group";
+
+      const sOverview = makeSection("overview", en ? "Overview" : "Tổng quan", true);
+      const sPhys = makeSection("phys", en ? "Physics" : "Vật lý", true);
+      const sOrbit = makeSection("orbit", en ? "Orbit & Surface" : "Quỹ đạo", false);
+      const sLive = makeSection("live", en ? "Happening now" : "Đang diễn ra", false);
+      const sStory = makeSection("story", en ? "Story" : "Câu chuyện", false);
+
+      // Physics 2-column table (populated dynamically per object)
+      const physTable = doc.createElement("table");
+      physTable.id = "rh-phys-table";
+      physTable.className = "rh-kv-table";
+      sPhys.body.appendChild(physTable);
+
+      // Find existing cards in [data-tier="full"] by stable structure/IDs without deleting anything
+      const byId = (i) => doc.getElementById(i);
+      const distEl = byId("det-dist");
+      const distCard = distEl ? distEl.closest("div.p-3") : null;
+      const bestEl = byId("det-best-tonight");
+      const bestCard = bestEl ? bestEl.closest("div.p-3") : null;
+      const descEl = byId("det-desc");
+
+      const moveIf = (idOrEl, dest) => {
+        const el = typeof idOrEl === "string" ? byId(idOrEl) : idOrEl;
+        if (el && el !== dest) dest.appendChild(el);
+      };
+
+      // Move existing sections into collapsible groups (preserving every ID & listener!)
+      moveIf("det-sound-card", sLive.body); // remains display:none via SKY-261 CSS
+      moveIf(distCard, sOverview.body);
+      moveIf("det-phys-card", sPhys.body);
+      moveIf("det-quantum-card", sPhys.body);
+      moveIf("det-planet-card", sOrbit.body);
+      moveIf("det-sat-card", sOrbit.body);
+      moveIf("det-landmark-card", sOrbit.body);
+      moveIf("det-weather-card", sOrbit.body);
+      moveIf(bestCard, sLive.body);
+      moveIf("det-const-art-card", sStory.body);
+      moveIf("det-mw-card", sStory.body);
+      moveIf("det-cat-card", sStory.body);
+
+      if (descEl) {
+        const descWrap = doc.createElement("div");
+        descWrap.id = "rh-desc-wrap";
+        descWrap.className = "flex flex-col gap-1.5";
+        const readBtn = doc.createElement("button");
+        readBtn.type = "button";
+        readBtn.id = "rh-btn-readmore";
+        readBtn.className = "rh-readmore-btn";
+        readBtn.hidden = true;
+        readBtn.addEventListener("click", () => {
+          const clamped = descEl.classList.toggle("rh-prose-clamp");
+          const isEnNow = state.hooks ? state.hooks.getLang() === "en" : (doc.documentElement.lang === "en");
+          readBtn.textContent = clamped ? (isEnNow ? "Read more" : "Đọc thêm") : (isEnNow ? "Show less" : "Thu gọn");
+        });
+        descWrap.append(descEl, readBtn);
+        sStory.body.prepend(descWrap);
+      }
+
+      group.append(sOverview.det, sPhys.det, sOrbit.det, sLive.det, sStory.det);
+      fullWrap.prepend(group);
+    }
+
+    // Update section labels for VI/EN
+    const titles = {
+      overview: en ? "Overview" : "Tổng quan",
+      phys: en ? "Physics" : "Vật lý",
+      orbit: en ? "Orbit & Surface" : "Quỹ đạo",
+      live: en ? "Happening now" : "Đang diễn ra",
+      story: en ? "Story" : "Câu chuyện",
+    };
+    for (const [k, t] of Object.entries(titles)) {
+      const s = doc.getElementById("rh-sum-" + k);
+      if (s) s.textContent = t;
+    }
+
+    // Populate clean 2-column thin-ruled physics table
+    const tbl = doc.getElementById("rh-phys-table");
+    if (tbl && obj) {
+      const rows = buildRadarMetrics(obj, lang);
+      tbl.innerHTML = "";
+      rows.forEach((m) => {
+        const tr = doc.createElement("tr");
+        const th = doc.createElement("th");
+        th.scope = "row";
+        th.textContent = m.label;
+        const td = doc.createElement("td");
+        td.textContent = m.value;
+        tr.append(th, td);
+        tbl.appendChild(tr);
+      });
+      tbl.hidden = rows.length === 0;
+    }
+
+    // Update "Đọc thêm" clamping for long story descriptions
+    const descEl = doc.getElementById("det-desc");
+    const readBtn = doc.getElementById("rh-btn-readmore");
+    if (descEl && readBtn) {
+      const txt = (descEl.textContent || "").trim();
+      const longText = txt.length > 160;
+      descEl.classList.toggle("rh-prose-clamp", longText);
+      readBtn.hidden = !longText;
+      readBtn.textContent = en ? "Read more" : "Đọc thêm";
+    }
+  }
+
+  const api = {
+    resolveCoordsObjType,
+    isEmptyCoordsDest,
+    buildCoordsDestObj,
+    formatHumanYears,
+    formatHumanDistance,
+    formatHumanTravelTimes,
+    calcRsKm,
+    formatRs,
+    buildRadarMetrics,
+    attach,
+    renderFrame,
+    toggleZen,
+    isZen: () => state.zen,
+    setActiveMetric,
+    enhanceDetailSheet,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else global.SkyRadarHud = api;
+})(typeof window !== "undefined" ? window : globalThis);

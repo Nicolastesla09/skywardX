@@ -343,7 +343,7 @@
     ["Centaurus", "Đám Bán Nhân Mã (Centaurus)", "Centaurus Cluster", 302.4, 21.6, 170],
     ["Hydra", "Đám Trường Xà (Hydra)", "Hydra Cluster", 269.6, 26.5, 160],
     ["Norma", "Đám Thước Thợ (Norma) / Great Attractor", "Norma Cluster / Great Attractor", 325.3, -7.3, 220],
-    ["Perseus", "Đám Anh Tiên (Perseus)", "Perseus Cluster", 150.6, -13.3, 240],
+    ["Perseus", "Cụm thiên hà Anh Tiên", "Perseus Cluster", 150.6, -13.3, 240],
     ["Coma", "Đám Tóc Berenice (Coma)", "Coma Cluster", 58.1, 87.96, 321],
     ["Shapley", "Siêu đám Shapley", "Shapley Supercluster", 312.0, 30.7, 650],
   ];

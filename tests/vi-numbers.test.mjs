@@ -25,7 +25,8 @@ test("distance, light time and travel time in both languages", () => {
   assert.equal(F.formatDistance(4.2465, "vi"), "4,25 năm ánh sáng");
   assert.equal(F.formatDistance(2.54e6, "en"), "2.54 M ly");
   assert.match(F.formatLookbackTime(2.54e6, "vi"), /2,54 triệu năm trước/);
-  assert.equal(F.formatTravelTimes(1344, "vi"), "1c: 1.344 năm • Voyager: 23,7M tr năm");
+  // SKY-264: human-readable Vietnamese travel duration ("23,7 triệu năm", no duplicate "M tr năm").
+  assert.equal(F.formatTravelTimes(1344, "vi"), "1c: 1.344 năm • Voyager: 23,7 triệu năm");
   assert.match(F.formatTravelTimes(1344, "en"), /^1c: 1,344 yr/);
 });
 

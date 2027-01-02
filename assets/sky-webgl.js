@@ -2460,6 +2460,120 @@
     cockpitObj.stellarMat = stellarMat;
     cockpitObj.starCoronaMat = starCoronaMat;
 
+    // SKY-264: 3D multi-galaxy cluster group (e.g., Perseus Galaxy Cluster) — never drawn as a single star!
+    const clusterGroup = new THREE.Group();
+    {
+      const gCount = 280;
+      const gPos = new Float32Array(gCount * 3);
+      const gCol = new Float32Array(gCount * 3);
+      const gSize = new Float32Array(gCount);
+      const gTilt = new Float32Array(gCount);
+      const gAsp = new Float32Array(gCount);
+      const gKind = new Float32Array(gCount); // 0 = elliptical, 1 = spiral
+      let s0 = 2641093;
+      const rnd = () => { s0 = (s0 * 1664525 + 1013904223) >>> 0; return s0 / 4294967296; };
+      const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-6, rnd()))) * Math.cos(6.2831853 * rnd());
+      for (let i = 0; i < gCount; i++) {
+        if (i === 0) {
+          // Dominant central cD elliptical (NGC 1275 analogue)
+          gPos[0] = 0; gPos[1] = 0; gPos[2] = 0;
+          gCol[0] = 1.0; gCol[1] = 0.80; gCol[2] = 0.52;
+          gSize[0] = 2.65; gTilt[0] = 0.42; gAsp[0] = 1.18; gKind[0] = 0.0;
+          continue;
+        }
+        const core = i < 42 ? 0.52 : (i < 155 ? 1.18 : 2.35);
+        gPos[i * 3] = gauss() * core;
+        gPos[i * 3 + 1] = gauss() * core * 0.66;
+        gPos[i * 3 + 2] = gauss() * core * 0.88;
+        const isSpiral = i >= 20 && rnd() > 0.52;
+        gKind[i] = isSpiral ? 1.0 : 0.0;
+        if (!isSpiral) { // warm elliptical / S0 galaxies
+          const t = rnd();
+          gCol[i * 3] = 1.0;
+          gCol[i * 3 + 1] = 0.78 + t * 0.14;
+          gCol[i * 3 + 2] = 0.48 + t * 0.22;
+        } else { // blue-white spiral galaxies
+          const t = rnd();
+          gCol[i * 3] = 0.56 + t * 0.22;
+          gCol[i * 3 + 1] = 0.76 + t * 0.16;
+          gCol[i * 3 + 2] = 1.0;
+        }
+        gSize[i] = i < 16 ? (0.85 + rnd() * 0.55) : (i < 85 ? 0.40 + rnd() * 0.36 : 0.14 + rnd() * 0.20);
+        gTilt[i] = rnd() * 3.14159;
+        gAsp[i] = isSpiral ? (1.25 + rnd() * 1.15) : (1.05 + rnd() * 0.55);
+      }
+      const cg = new THREE.BufferGeometry();
+      cg.setAttribute("position", new THREE.BufferAttribute(gPos, 3));
+      cg.setAttribute("aColor", new THREE.BufferAttribute(gCol, 3));
+      cg.setAttribute("aSize", new THREE.BufferAttribute(gSize, 1));
+      cg.setAttribute("aTilt", new THREE.BufferAttribute(gTilt, 1));
+      cg.setAttribute("aAsp", new THREE.BufferAttribute(gAsp, 1));
+      cg.setAttribute("aKind", new THREE.BufferAttribute(gKind, 1));
+      const cMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `
+          attribute vec3 aColor;
+          attribute float aSize;
+          attribute float aTilt;
+          attribute float aAsp;
+          attribute float aKind;
+          varying vec3 vColor;
+          varying float vTilt;
+          varying float vAsp;
+          varying float vKind;
+          void main() {
+            vColor = aColor;
+            vTilt = aTilt;
+            vAsp = aAsp;
+            vKind = aKind;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = clamp(aSize * 640.0 / max(1.5, -mv.z), 4.0, 148.0);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vTilt;
+          varying float vAsp;
+          varying float vKind;
+          void main() {
+            vec2 q = gl_PointCoord - 0.5;
+            float cs = cos(vTilt), sn = sin(vTilt);
+            vec2 r = vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
+            r.y *= vAsp;
+            float d = length(r) * 2.0;
+            if (d > 1.0) discard;
+            float bulge = exp(-d * d * 9.0);
+            float disk = exp(-d * 3.1) * 0.42;
+            float arms = 0.0;
+            if (vKind > 0.5) {
+              float ang = atan(r.y, r.x);
+              float sw = 0.5 + 0.5 * cos(ang * 2.0 - d * 6.8);
+              arms = pow(sw, 2.2) * exp(-d * 2.2) * smoothstep(0.08, 0.28, d) * 0.55;
+            }
+            float I = bulge * 1.15 + disk + arms;
+            vec3 col = mix(vColor, vec3(1.0, 0.95, 0.86), bulge * 0.55);
+            gl_FragColor = vec4(col * I, clamp(I * 0.82, 0.0, 1.0));
+          }
+        `,
+      });
+      clusterGroup.add(new THREE.Points(cg, cMat));
+      // Subtle anisotropic two-tone ICM X-ray glow (never a flat hard blue ball)
+      const hOuter = limbGlowMaterial(THREE, "#3F67A8", 2.9, 2.6, 0.16);
+      const outerM = new THREE.Mesh(new THREE.SphereGeometry(2.9, 24, 18), hOuter);
+      outerM.scale.set(1.22, 0.78, 0.94);
+      clusterGroup.add(outerM);
+      const hInner = limbGlowMaterial(THREE, "#C79662", 1.35, 2.4, 0.20);
+      const innerM = new THREE.Mesh(new THREE.SphereGeometry(1.35, 20, 16), hInner);
+      innerM.scale.set(1.15, 0.85, 0.92);
+      clusterGroup.add(innerM);
+      clusterGroup.visible = false;
+      heroGroup.add(clusterGroup);
+      cockpitObj.clusterGroup = clusterGroup;
+    }
+
     // Procedural GLSL Biosphere Exoplanet
     const exoMat = new THREE.ShaderMaterial({
       uniforms: {
@@ -3504,6 +3618,7 @@
     Object.keys(ck.planetMeshes).forEach((k) => { ck.planetMeshes[k].visible = false; });
     ck.stellarGroup.visible = false;
     ck.exoMesh.visible = false;
+    if (ck.clusterGroup) ck.clusterGroup.visible = false;
     if (ck.craftHero) ck.craftHero.visible = false;
     ck.bhActive = false;
     const spinRad = p && p.ckSpinRad != null ? p.ckSpinRad : null;
@@ -3572,6 +3687,15 @@
       ck.exoMat.uniforms.uAtmoColor.value.copy(c);
       ck.exoMat.uniforms.uOceanColor.value.set("#114B86");
       ck.exoMat.uniforms.uLandColor.value.set("#3C8D64").lerp(c, 0.25);
+    } else if (tType === "galaxy_cluster") {
+      // SKY-264: Multi-galaxy cluster rendered as many galaxies + faint intracluster haze
+      if (ck.clusterGroup) {
+        ck.clusterGroup.visible = true;
+        ck.clusterGroup.rotation.y = spinRad != null ? spinRad : timeSec * 0.03;
+        ck.clusterGroup.rotation.x = 0.24;
+      }
+    } else if (tType === "waypoint" || targetObj.emptyCoords) {
+      // SKY-264: Empty or generic coordinate waypoint draws NO fabricated star
     } else if (tType === "galaxy" || tType === "nebula" || tType === "cluster") {
       dsoFrame(THREE, "ck", ck.heroGroup, ck.cam, targetObj, timeSec, p && p.nightVision ? 1 : 0);   // SKY-127: the real photograph with depth
     } else {
@@ -6571,6 +6695,12 @@
       return;
     }
 
+    if (tType === "galaxy_cluster" || tType === "waypoint" || (targetObj && targetObj.emptyCoords)) {
+      // SKY-264: Never draw a single fabricated star for a galaxy cluster or empty coordinate waypoint
+      configureOrbitMoons(orb, "", timeSec, fullLight, sunX, sunY, sunZ);
+      return;
+    }
+
     if (tType === "galaxy" || tType === "nebula" || tType === "cluster") {
       dsoFrame(THREE, "orb", orb.scene, orb.cam, targetObj, timeSec, nightVis ? 1 : 0);   // SKY-128
       configureOrbitMoons(orb, "", timeSec, fullLight, sunX, sunY, sunZ);
@@ -7230,7 +7360,7 @@
       }
       {
         const tType = tObj ? tObj.type : "";
-        const isDso = tType === "galaxy" || tType === "nebula" || tType === "cluster";
+        const isDso = tType === "galaxy" || tType === "nebula" || tType === "cluster" || tType === "galaxy_cluster";
         const curDistLy = p.ckParked ? 0 : (Number.isFinite(p.ckCurDistLy) ? p.ckCurDistLy : 0);
         const arrLin = p.ckParked ? 0 : Math.min(1, Math.max(0, (prog - 0.35) / 0.50));
         const arr = arrLin * arrLin * (3 - 2 * arrLin);

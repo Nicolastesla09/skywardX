@@ -43,12 +43,12 @@
 }
 
 /* Override pc-panels.css max-width & sk-sheet max-height whenever resized or expanded */
-.phone-shell #detail-sheet.sk-sheet.pd-resizable[data-pd-sized="1"],
-.phone-shell #craft-sheet.sk-sheet.pd-resizable[data-pd-sized="1"],
-.phone-shell #detail-sheet.sk-sheet.pd-resizable.pd-expanded,
-.phone-shell #craft-sheet.sk-sheet.pd-resizable.pd-expanded,
-#detail-sheet.sk-sheet.pd-resizable.pd-expanded,
-#craft-sheet.sk-sheet.pd-resizable.pd-expanded {
+.phone-shell #detail-sheet.sk-sheet.pd-resizable[data-pd-sized="1"]:not(.hidden),
+.phone-shell #craft-sheet.sk-sheet.pd-resizable[data-pd-sized="1"]:not(.hidden),
+.phone-shell #detail-sheet.sk-sheet.pd-resizable.pd-expanded:not(.hidden),
+.phone-shell #craft-sheet.sk-sheet.pd-resizable.pd-expanded:not(.hidden),
+#detail-sheet.sk-sheet.pd-resizable.pd-expanded:not(.hidden),
+#craft-sheet.sk-sheet.pd-resizable.pd-expanded:not(.hidden) {
   display: flex;
   flex-direction: column;
   max-width: none;

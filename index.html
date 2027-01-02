@@ -25411,6 +25411,8 @@
             if (lib && !lib.classList.contains("hidden")) { closeStoryLib("esc"); return; }
             const det = $("detail-sheet");
             if (det && !det.classList.contains("hidden")) { closeDetailSheet("esc"); return; }
+            const cr = $("craft-sheet");
+            if (cr && !cr.classList.contains("hidden")) { closeCraftSheet(false); return; }
             const rt = $("cockpit-route-sheet");
             if (rt && !rt.classList.contains("hidden")) { rt.classList.add("hidden"); return; }
             const hd = $("habitable-drawer");

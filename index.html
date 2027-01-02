@@ -886,6 +886,7 @@
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
   <link rel="stylesheet" href="./assets/ar-camera.css" />
+  <link rel="stylesheet" href="./assets/unified-zoom.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
@@ -1401,10 +1402,6 @@
                   class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="sys-tgl-axes-lbl">⟂ Trục</span>
                 </button>
-                <button id="sys-tgl-gal" type="button" title="🌀 Thiên hà" aria-pressed="false"
-                  class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
-                  <span id="sys-tgl-gal-lbl">🌀 Thiên hà</span>
-                </button>
                 <button id="sys-tgl-pluto" type="button" title="♇ Pluto" aria-pressed="true"
                   class="px-2.5 py-1 rounded-lg glass-hud text-[12px] font-mono text-ivory hover:border-gold transition flex items-center justify-center gap-1">
                   <span id="sys-tgl-pluto-lbl">♇ Pluto</span>
@@ -1423,6 +1420,8 @@
                 </button>
               </div>
               <button id="btn-lab" type="button" class="hidden px-2 py-1.5 rounded-lg glass-hud border border-[rgba(223,188,114,0.45)] text-[12px] text-gold hover:border-gold transition flex items-center justify-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3M7.5 15h9"/></svg><span id="btn-lab-lbl">Thí nghiệm</span></button>
+              <button id="orb-btn-motion" type="button" title="Chuyển động thiên hà" aria-pressed="false" class="rail-more-btn rail-motion-btn hidden"><span id="orb-motion-lbl">Chuyển động thiên hà</span></button>
+              <button id="sys-tgl-gal" type="button" title="Chuyển động thiên hà" aria-pressed="false" class="rail-more-btn rail-motion-btn hidden"><span id="sys-tgl-gal-lbl">Chuyển động thiên hà</span></button>
               <button id="sys-btn-time" type="button" aria-pressed="false" aria-controls="system-controls" class="rail-more-btn rail-time-btn hidden"><span id="sys-btn-time-lbl">▶ Chuyển động</span></button>
               <button id="btn-rail-more" type="button" class="rail-more-btn hidden" aria-expanded="false" aria-controls="sky-rail-scroll"></button>
               </div>
@@ -3611,6 +3610,7 @@
   <script src="./assets/nebula/list.js"></script>
   <script src="./assets/nebula/volumetric.mjs"></script>
   <script src="./assets/ar-camera.js"></script>
+  <script src="./assets/unified-zoom.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
   <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
@@ -3658,7 +3658,7 @@
       /* SKY-059: plain words for the HUD in Vietnamese (AZ / ALT / LIVE stay in English) */
       const wAz = () => (typeof state !== "undefined" && state.lang !== "vi" ? "AZ" : "Hướng");
       const wAlt = () => (typeof state !== "undefined" && state.lang !== "vi" ? "ALT" : "Cao");
-      const wLive = () => (typeof state !== "undefined" && state.lang !== "vi" ? (typeof t === "function" ? t("live") : "LIVE") : "Trực tiếp");
+      const wLive = () => (typeof state !== "undefined" && state.lang !== "vi" ? ((typeof t === "function" && t("live")) || "LIVE") : "Trực tiếp");
       const DEG = Math.PI / 180;
       const RAD = 180 / Math.PI;
       const STORAGE_KEY = "skyward_profile_v2";
@@ -16639,6 +16639,181 @@
       const orbClampDist = (d) => Math.max(orbMinDist(), Math.min(orbMaxDist(), d));
       /* zoom step by a factor applied to the altitude above the surface (log-like feel at every range) */
       const orbZoomBy = (d, f) => orbClampDist(1.0 + (d - 1.0) * f);
+      /* SKY-262: unified orbit3d <-> system3d zoom accumulator & Galactic Motion return ticket */
+      const uzAcc = window.SkyUnifiedZoom ? window.SkyUnifiedZoom.createAccumulator({ threshold: 1.25, resetMs: 700, cooldownMs: 550 }) : null;
+      const uzTicket = window.SkyUnifiedZoom ? window.SkyUnifiedZoom.createMotionTicket() : null;
+      function uzMotionLabel(on) {
+        return state.lang === "en" ? "Galactic" : "Thiên hà";
+      }
+      function uzMotionTip(on) {
+        if (state.lang === "en") return on ? "Stop Galactic Motion — return to planet view" : "Galactic Motion — see Sun & planets moving through the Milky Way";
+        return on ? "Tắt chuyển động thiên hà — quay về hành tinh" : "Chuyển động thiên hà — xem Mặt Trời và hành tinh chạy quanh tâm Ngân Hà";
+      }
+      function uzSyncMotionButtons() {
+        const isOrb = state.skyMode === "orbit3d";
+        const isSys = state.skyMode === "system3d";
+        const on = !!(state.sys && state.sys.prefs && state.sys.prefs.motion && isSys);
+        const ic = window.SkyUnifiedZoom ? window.SkyUnifiedZoom.MOTION_ICON : "";
+        const lbl = uzMotionLabel(on);
+        const tip = uzMotionTip(on);
+        const mb = $("orb-btn-motion");
+        if (mb) {
+          const canOrb = isOrb && window.SkyUnifiedZoom && window.SkyUnifiedZoom.resolveZoomOutTarget(state.orbit.targetId, window.SkyMoons, SYS_IDS).kind !== "none";
+          mb.hidden = !canOrb;
+          mb.classList.toggle("hidden", !canOrb);
+          mb.setAttribute("aria-pressed", "false");
+          mb.setAttribute("aria-label", tip);
+          mb.title = tip;
+          mb.innerHTML = ic + `<span id="orb-motion-lbl">${lbl}</span>`;
+        }
+        const gb = $("sys-tgl-gal");
+        if (gb) {
+          const canSys = isSys && state.sys && (state.sys.level === "solar" || state.sys.level === "earth");
+          gb.hidden = !canSys;
+          gb.classList.toggle("hidden", !canSys);
+          gb.setAttribute("aria-pressed", on ? "true" : "false");
+          gb.setAttribute("aria-label", tip);
+          gb.title = tip;
+          gb.innerHTML = ic + `<span id="sys-tgl-gal-lbl">${lbl}</span>`;
+        }
+      }
+      function uzClearStaleOverlays() {
+        const go = $("guide-offer"); if (go) go.hidden = true;
+        const oh = $("orb-hint"); if (oh) oh.remove();
+        const sh = $("sys-hint"); if (sh) sh.remove();
+        const te = $("toast");
+        if (te) { clearTimeout(toastTimer); te.classList.add("opacity-0", "translate-y-3"); te.classList.remove("opacity-100", "translate-y-0"); }
+      }
+      function orbHandOffToSystem(opts) {
+        const UZ = window.SkyUnifiedZoom, orb = state.orbit, s = state.sys;
+        if (!UZ) return false;
+        const o = opts || {};
+        const route = UZ.resolveZoomOutTarget(orb.targetId, window.SkyMoons, SYS_IDS);
+        if (route.kind === "none") return false;
+        const orbDist = orb.dist || orb.targetDist || orbHomeDist();
+        const prevLat = orb.latDeg, prevLon = orb.lonDeg;
+        UZ.snapshotAndFade({ reduced: skReduced(), durationMs: 260 });
+        uzClearStaleOverlays();
+        if (route.bodyId === "Pluto" && !s.prefs.pluto) { s.prefs.pluto = true; saveSysPrefs(); }
+        openSystemView({ select: route.parent, focus: true, level: o.forMotion ? "solar" : route.level, seamless: !o.button && !o.forMotion, forMotion: !!o.forMotion });
+        if (!o.button) {
+          const scd = $("sys-card");
+          if (scd) scd.classList.add("hidden");
+        }
+        if (route.moonFocus && !o.forMotion) { s.moonFocus = route.moonFocus; }
+        s.camLat = Math.max(-89.5, Math.min(89.5, prevLat));
+        s.camLon = mod360(prevLon);
+        s.velLon = 0; s.velLat = 0; s.flyId = ""; s.camTw = null;
+        s.snapFocusFrames = 4;
+        if (!o.button && !o.forMotion) {
+          s.viewShift = 0; s.viewShiftX = 0; s.panX = 0; s.panY = 0;
+          _sysShiftWant = 0; _sysShiftX = 0; _sysShiftAt = 0;
+          s.seamHoldUntil = performance.now() + 900;
+        }
+        if (o.forMotion) {
+          setSysMotion(true);
+        } else if (o.button) {
+          s.targetDist = s.level === "earth" ? sysHomeDist() * 0.6 : sysCloseDist(route.parent);
+          s.dist = Math.min(s.targetDist, s.dist || s.targetDist);
+        } else {
+          const E = sysEngine();
+          const bodyR = E && E.getSystemBodyRadius ? E.getSystemBodyRadius(route.parent, s.level, ch) : 0;
+          if (bodyR > 0) {
+            const matched = UZ.matchSysDist({ orbDist, bodyWorldR: bodyR });
+            const mn = sysMinDist(), mx = sysMaxDist();
+            const clamped = Math.max(mn, Math.min(mx, matched));
+            s.dist = s.targetDist = clamped;
+          } else {
+            s.dist = s.targetDist = sysCloseDist(route.parent);
+          }
+        }
+        if (uzAcc) uzAcc.markCrossed(+1, performance.now());
+        uzSyncMotionButtons();
+        return true;
+      }
+      function sysHandOffToOrbit(targetId) {
+        const UZ = window.SkyUnifiedZoom, s = state.sys;
+        if (!UZ) return false;
+        const id = s.moonFocus || targetId || (s.level === "earth" ? "Earth" : s.focusId);
+        const route = UZ.resolveZoomOutTarget(id, window.SkyMoons, SYS_IDS);
+        if (route.kind === "none") return false;
+        const E = sysEngine();
+        const bodyR = E && E.getSystemBodyRadius ? E.getSystemBodyRadius(route.parent, s.level, ch) : 0;
+        const prevLat = s.camLat, prevLon = s.camLon, prevDist = s.dist || sysHomeDist();
+        const matchedOrb = bodyR > 0 ? orbClampDist(UZ.matchOrbDist({ sysDist: prevDist, bodyWorldR: bodyR })) : orbHomeDist();
+        if (uzTicket) uzTicket.cancel();
+        UZ.snapshotAndFade({ reduced: skReduced(), durationMs: 260 });
+        uzClearStaleOverlays();
+        openPlanetOrbitMode(id, matchedOrb, { seamless: true, latDeg: prevLat, lonDeg: prevLon });
+        if (uzAcc) uzAcc.markCrossed(-1, performance.now());
+        uzSyncMotionButtons();
+        return true;
+      }
+      function orbApplyZoom(factor, opts) {
+        const orb = state.orbit;
+        const o = opts || {};
+        const d0 = orb.targetDist;
+        const mx = orbMaxDist();
+        const outPast = factor > 1 && d0 >= mx - 0.02;
+        if (outPast && uzAcc) {
+          const route = window.SkyUnifiedZoom ? window.SkyUnifiedZoom.resolveZoomOutTarget(orb.targetId, window.SkyMoons, SYS_IDS) : { kind: "none" };
+          if (route.kind !== "none") {
+            if (uzAcc.step(+1, factor, performance.now())) {
+              orbHandOffToSystem({ button: !!o.button });
+              return true;
+            }
+            orb.targetDist = mx;
+            if (o.instant) orb.dist = mx;
+            syncOrbitControlsUI();
+            return false;
+          }
+        } else if (uzAcc && factor < 1) {
+          uzAcc.reset();
+        }
+        orb.targetDist = orbZoomBy(orb.targetDist, factor);
+        if (o.instant) orb.dist = orb.targetDist;
+        if (!o.keepTween) orb.tween = null;
+        else if (orb.tween) orb.tween.dist = orb.targetDist;
+        orb.lastInteract = performance.now();
+        syncOrbitControlsUI();
+        return false;
+      }
+      function uzToggleMotion() {
+        const s = state.sys;
+        if (state.skyMode === "orbit3d") {
+          const orb = state.orbit;
+          if (uzTicket) uzTicket.save({
+            targetId: orb.targetId,
+            latDeg: orb.latDeg,
+            lonDeg: orb.lonDeg,
+            dist: orb.dist || orb.targetDist,
+            fxId: orb.fxId || "",
+            realtime: !!orb.realtime,
+            autoSpin: !!orb.autoSpin,
+          });
+          if (!orbHandOffToSystem({ forMotion: true })) {
+            if (uzTicket) uzTicket.cancel();
+            showToast(state.lang === "en" ? "Galactic Motion is only available for Solar System worlds." : "Chuyển động thiên hà chỉ hỗ trợ cho các thiên thể trong Hệ Mặt Trời.");
+          }
+          return;
+        }
+        if (state.skyMode === "system3d") {
+          if (s.prefs.motion) {
+            setSysMotion(false);
+            const tk = uzTicket ? uzTicket.take() : null;
+            if (tk && window.SkyUnifiedZoom) {
+              window.SkyUnifiedZoom.snapshotAndFade({ reduced: skReduced(), durationMs: 260 });
+              uzClearStaleOverlays();
+              openPlanetOrbitMode(tk.targetId, tk.dist, { seamless: true, latDeg: tk.latDeg, lonDeg: tk.lonDeg, fxId: tk.fxId, realtime: tk.realtime, autoSpin: tk.autoSpin });
+            }
+          } else {
+            if (uzTicket) uzTicket.cancel();
+            if (s.level !== "solar") setSysLevel("solar", { force: true });
+            setSysMotion(true);
+          }
+          uzSyncMotionButtons();
+        }
+      }
 
       function orbitSliderToDist(v) {
         const t = Math.max(0, Math.min(1, (Number(v) || 0) / 1000));
@@ -16863,6 +17038,14 @@
         const zInfo = getOrbitZoneInfo(orb.dist);
         updateOrbPeekMeta(formatOrbitAltitude(orb.dist, rKm, state.lang, obj), zInfo);
         syncZoomRockerPosition();
+        {
+          const mb = $("orb-btn-motion");
+          if (mb && window.SkyUnifiedZoom) {
+            const route = window.SkyUnifiedZoom.resolveZoomOutTarget(orb.targetId, window.SkyMoons, SYS_IDS);
+            mb.classList.toggle("hidden", route.kind === "none");
+          }
+        }
+        uzSyncMotionButtons();
       }
 
 
@@ -17275,31 +17458,36 @@
         }
         if (entering) { orb.rtAnchor = null; orb.rtSuspended = false; orb.rtFrame = null; hideOrbitPickCard(); }
         if (changed || state.skyMode !== "orbit3d") {
-          orb.dist = orbClampDist(orb.targetDist * 1.25 + 0.4);
+          orb.dist = op.seamless ? orb.targetDist : orbClampDist(orb.targetDist * 1.25 + 0.4);
           const bhI = MASTER_BLACKHOLES.find((b) => b.id === nextId);
-          orb.latDeg = bhI ? (bhI.id === "M87BH" ? 90 - bhI.bh.incl : 16) : 14;
-          orb.lonDeg = 28;
+          orb.latDeg = (op.seamless && Number.isFinite(op.latDeg)) ? Math.max(-89, Math.min(89, op.latDeg)) : (bhI ? (bhI.id === "M87BH" ? 90 - bhI.bh.incl : 16) : 14);
+          orb.lonDeg = (op.seamless && Number.isFinite(op.lonDeg)) ? mod360(op.lonDeg) : 28;
           orb.velLon = 0;
           orb.velLat = 0;
           orb.tween = null;
+          if (op.seamless) {
+            if (typeof op.fxId === "string") orb.fxId = op.fxId;
+            if (typeof op.realtime === "boolean") orb.realtime = op.realtime;
+            if (typeof op.autoSpin === "boolean") orb.autoSpin = op.autoSpin;
+          }
           // SKY-128: a deep-sky object opens the way it is seen from Earth
-          if (window.SkyDsoApp && window.SkyDsoApp.has(getOrbitTargetObj())) { orb.latDeg = 0; orb.lonDeg = 0; }
+          if (!op.seamless && window.SkyDsoApp && window.SkyDsoApp.has(getOrbitTargetObj())) { orb.latDeg = 0; orb.lonDeg = 0; }
           // SKY-159: Pluto opens on its heart (the real-time frame aims again below)
-          if (nextId === "Pluto" && window.SkyWebGLEngine) setOrbitCamera(window.SkyWebGLEngine.getOrbitViewForUv((PLUTO_HEART.lon + 180) / 360, (PLUTO_HEART.lat + 90) / 180, "Pluto", orb.spinPhase || 0), false);
+          if (!op.seamless && nextId === "Pluto" && window.SkyWebGLEngine) setOrbitCamera(window.SkyWebGLEngine.getOrbitViewForUv((PLUTO_HEART.lon + 180) / 360, (PLUTO_HEART.lat + 90) / 180, "Pluto", orb.spinPhase || 0), false);
         }
         setSkyMode("orbit3d");
         if (entering && SHEETS.orbit) SHEETS.orbit.reveal();
         // a pin needs the body's real orientation: switch real time on for this visit (the saved preference is left alone)
         if (orb.pinOverride && !orb.realtime && orbitRtAvailable(nextId)) { orb.realtime = true; orb.rtSuspended = false; orb.rtAnchor = null; }
         if (orb.pinOverride && !entering && orbitRtEffective()) aimOrbitDefault(false);
-        if (entering && !op.fromFx && orbitRtEffective()) {
+        if (entering && !op.fromFx && !op.seamless && orbitRtEffective()) {
           const lf = liveFxIdFor(nextId);
           if (lf) { orb.fxId = lf; orb.fxByBody[nextId] = lf; }
           aimOrbitDefault(true);
         }
         const obj = getOrbitTargetObj();
-        showToast(`🪐 ${t("orbToastEnter")} ${objDisplayName(obj)}`);
-        if (!state.orbitHintShown) {
+        if (!op.seamless) showToast(`🪐 ${t("orbToastEnter")} ${objDisplayName(obj)}`);
+        if (!op.seamless && !state.orbitHintShown) {
           state.orbitHintShown = true;
           let hn = $("orb-hint");
           if (!hn) {
@@ -17568,6 +17756,20 @@
         // pushing past a limit by a cumulative 1.25x moves one level out / in (single choke point for pinch, wheel, buttons)
         const out = factor > 1 && nxt > mx, inn = factor < 1 && nxt < mn;
         if (out || inn) {
+          // SKY-262: seamless zoom IN from solar/earth directly into orbit3d of the focused body
+          if (inn && !s.embody && (s.level === "solar" || s.level === "earth")) {
+            const candidate = s.moonFocus || (s.level === "earth" ? "Earth" : s.focusId);
+            const route = window.SkyUnifiedZoom ? window.SkyUnifiedZoom.resolveZoomOutTarget(candidate, window.SkyMoons, SYS_IDS) : { kind: "none" };
+            if (route.kind !== "none" && uzAcc) {
+              if (uzAcc.step(-1, 1 / factor, performance.now())) {
+                sysHandOffToOrbit(candidate);
+                return;
+              }
+              s.targetDist = mn;
+              if (instant) s.dist = mn;
+              return;
+            }
+          }
           const dest = out ? uniNextLevel(s.level) : uniPrevLevel(s.level);
           if (dest) {
             const now = performance.now();
@@ -17581,6 +17783,8 @@
           }
         }
         s.zoomAcc = 1;
+        if (uzAcc) uzAcc.reset();
+        if (uzTicket && !instant && Math.abs(factor - 1) > 0.02) uzTicket.cancel();
         s.targetDist = Math.max(mn, Math.min(mx, nxt));
         if (instant) s.dist = s.targetDist;
       }
@@ -17920,6 +18124,7 @@
       function sysEdgeReset() {   // the user took the camera: give the up vector back to Y
         const s = state.sys;
         s.dive = 0;
+        if (uzTicket) uzTicket.cancel();
         if (s.edge) { s.edge = 0; if (s.upT && s.upT.hold) sysUpTo([0, 1, 0], 300, false); syncSystemUI(); }
         s.camTw = null; s.flyId = "";
       }
@@ -19272,11 +19477,17 @@
       /* SKY-170: two fingers (or the right mouse button) move the picture itself; one finger turns it. ⤢ or a new subject brings it back. */
       function sysPan(dx, dy) {
         const s = state.sys;
+        if (uzTicket && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) uzTicket.cancel();
         s.panX = Math.max(-0.45, Math.min(0.45, (s.panX || 0) + dx / Math.max(1, cw)));
         s.panY = Math.max(-0.45, Math.min(0.45, (s.panY || 0) + dy / Math.max(1, ch)));
       }
       function sysPanHome() { state.sys.panX = 0; state.sys.panY = 0; }
       function sysViewShiftWanted(ts) {
+        const s0 = state.sys, sc0 = $("sys-card");
+        if (s0 && s0.seamHoldUntil && performance.now() < s0.seamHoldUntil && (!sc0 || sc0.classList.contains("hidden"))) {
+          _sysShiftX = 0; _sysShiftWant = 0;
+          return 0;
+        }
         if (ts - _sysShiftAt < 200) return _sysShiftWant;
         _sysShiftAt = ts;
         const cv = $("sky-webgl-canvas") || canvas;
@@ -19364,6 +19575,8 @@
         if (s.targetDist < sysMinDist() && !s.embody) s.targetDist = sysMinDist();   // SKY-096: a new focus with a larger limit
         s.dist += (s.targetDist - s.dist) * (1 - Math.exp(-dt * 8));
         f.camLon = s.camLon; f.camLat = s.camLat; f.camDist = s.dist; f.lockDist = s.level === "solar" ? SYS_LOCK_DIST : 0;
+        f.snapFocus = !!(s.snapFocusFrames && s.snapFocusFrames > 0);
+        if (s.snapFocusFrames > 0) s.snapFocusFrames--;
         sysEmbodyFrame(f, dt);   // SKY-066
         s.viewShift = (s.viewShift || 0) + (sysViewShiftWanted(ts) - (s.viewShift || 0)) * (1 - Math.exp(-Math.min(0.1, dt) * 8));
         f.viewShift = s.viewShift;
@@ -20456,8 +20669,7 @@
         tg("sys-tgl-pluto", "pluto", "sysTglPluto", pf.pluto);
         tg("sys-tgl-comets", "comets", "sysTglComets", pf.comets !== false);   // SKY-237
         { const b = $("sys-motion-badge"); if (b) { b.hidden = true; b.textContent = ""; } }   // SKY-222: badge removed from 3D stage
-        tg("sys-tgl-gal", "motion", "sysTglGal", !!pf.motion);   // SKY-100: the galactic-frame trails, one tap from the rail
-        { const b = $("sys-tgl-gal"); if (b) { b.title = t("sysTglGalTip"); b.hidden = s.level !== "solar"; b.classList.toggle("hidden", s.level !== "solar"); } }   // SKY-112: the class too, .flex beats [hidden]
+        uzSyncMotionButtons();
         setTxt("sys-btn-surface-lbl", t("sysTglSurface"));
         setTxt("sys-live", t("sysLive"));
         setTxt("sys-reverse", t("sysRev"));
@@ -20602,8 +20814,12 @@
             if (s.level === "solar") s.dist = s.targetDist;
           }
         } else if (entering && s.level === "solar") s.camLat = 22;
-        if (entering) showToast(t("sysToastEnter"));
-        if (!s.hintShown) {
+        if (o.forMotion) {
+          showToast(state.lang === "en" ? "🌀 Galactic Motion — Sun & planets through the Milky Way" : "🌀 Chuyển động thiên hà — Mặt Trời và hành tinh quanh Ngân Hà");
+        } else if (entering && !o.seamless) {
+          showToast(s.level === "earth" ? (state.lang === "en" ? "🌍 Earth & Moon — true scale" : "🌍 Trái Đất & Mặt Trăng — tỉ lệ thật") : t("sysToastEnter"));
+        }
+        if (!o.seamless && !s.hintShown) {
           s.hintShown = true;
           let hn = $("sys-hint");
           if (!hn) {
@@ -20830,7 +21046,8 @@
         on("sys-btn-edge", "click", sysEdgeStep);
         on("sys-btn-motion", "click", () => setSysMotion(!state.sys.prefs.motion));
         sysStripBind();
-        on("sys-tgl-gal", "click", () => setSysMotion(!state.sys.prefs.motion));
+        on("sys-tgl-gal", "click", uzToggleMotion);
+        on("orb-btn-motion", "click", uzToggleMotion);
         on("sys-axes-every", "click", () => {
           const pf = state.sys.prefs, on1 = !(pf.axes === "on" && pf.axesEvery);
           pf.axesEvery = on1; if (on1) pf.axes = "on";
@@ -20931,7 +21148,7 @@
           if (s.uniSel && s.uniSel.you) { sysDiveHome(); return; }
           cockpitFlyNow(s.uniSel ? uniFlyDest(s.uniSel) : sysFlyDest(s.selectedId));
         });
-        on("orb-btn-system", "click", () => openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }));
+        on("orb-btn-system", "click", () => { if (!orbHandOffToSystem({ button: true })) openSystemView({ select: SYS_IDS.has(state.orbit.targetId) ? state.orbit.targetId : "", focus: true, level: "solar" }); });
         window.addEventListener("resize", fitModeBar);
         const railSc = $("sky-rail-scroll");
         if (railSc) railSc.addEventListener("scroll", () => railSc.classList.toggle("is-overflow", railSc.scrollHeight > railSc.clientHeight + 1 && railSc.scrollTop + railSc.clientHeight < railSc.scrollHeight - 2), { passive: true });
@@ -21042,6 +21259,10 @@
           domeView: () => ({ viewAz: state.viewAz, viewAlt: state.viewAlt, fov: state.fov, lat: state.profile.lat, lon: state.profile.lon, lst: getLST(toJulianDate(getSimDate()), state.profile.lon) }),
           setTimelapse: (b) => { state.timelapseOn = !!b; syncOrbitControlsUI(); },
           getDistLimits: () => ({ min: orbMinDist(), home: orbHomeDist(), max: orbMaxDist() }),
+          uzApplyZoom: (f, instant) => orbApplyZoom(f, { instant: !!instant }),
+          uzToggleMotion: () => uzToggleMotion(),
+          stageH: () => ch,
+          uzState: () => ({ mode: state.skyMode, orbId: state.orbit.targetId, orbDist: state.orbit.dist, orbLat: state.orbit.latDeg, orbLon: state.orbit.lonDeg, sysLevel: state.sys.level, sysFocus: state.sys.focusId, sysMoon: state.sys.moonFocus || "", sysDist: state.sys.dist, sysLat: state.sys.camLat, sysLon: state.sys.camLon, motion: !!(state.sys.prefs && state.sys.prefs.motion), hasTicket: !!(uzTicket && uzTicket.peek()), acc: uzAcc ? uzAcc.state() : null }),
           setMode: (m) => setSkyMode(m),
           timeValues: () => ({ year: state.yearOffset, cosmic: state.cosmicEpochYears, playing: !!(tmTransport && tmTransport.playing()) }),
           setYear: (y) => setMillenniaYear(y),
@@ -23363,6 +23584,7 @@
         if (orbGrp) orbGrp.classList.toggle("hidden", !isOrbit);
         const sysGrp = $("sky-right-system-group");
         if (sysGrp) sysGrp.classList.toggle("hidden", !isSystem);
+        uzSyncMotionButtons();
         const sysBar = $("system-controls");
         if (sysBar) sysBar.classList.toggle("hidden", !isSystem);
 
@@ -23421,6 +23643,7 @@
         if (mode === "system3d" && !state.showCraft && !state.craftUserSet) { try { setTimeout(() => { if (state.skyMode === "system3d" && !state.craftUserSet) craftSetLayer(true); }, 0); } catch (e) { /* ignore */ } }
         guideCheck();
         if (mode !== "system3d") $("sys-hint")?.remove();
+        if (mode !== "orbit3d") $("orb-hint")?.remove();
         if (!["globe3d", "dome2d", "cockpit3d", "orbit3d", "system3d"].includes(mode)) return;
         const prevMode = state.skyMode;
         if (prevMode !== mode && (mode === "cockpit3d" || mode === "orbit3d" || mode === "system3d")) tmPause(false);
@@ -23948,6 +24171,7 @@
         if (shown("wow-card") || WOW.open) { wowClose(); return true; }
         if (shown("emb-pick")) { embPick(false); return true; }
         if (state.sys && state.sys.embody) { embodySet(null); return true; }
+        if (state.skyMode === "system3d" && state.sys && state.sys.prefs && state.sys.prefs.motion && uzTicket && uzTicket.peek()) { uzToggleMotion(); return true; }
         if (state.starNavOn || SN.on) { snStop(); return true; }
         if (window.SkyCard && window.SkyCard.isOpen()) { hideHitCard(); return true; }
         if (shown("tonight-drawer")) { const b = $("btn-close-tonight"); if (b) b.click(); else $("tonight-drawer").classList.add("hidden"); return true; }
@@ -25113,8 +25337,8 @@
               else if (e.key === "ArrowRight") orb.lonDeg = mod360(orb.lonDeg + step);
               else if (e.key === "ArrowUp") orb.latDeg = Math.min(89, orb.latDeg + step);
               else if (e.key === "ArrowDown") orb.latDeg = Math.max(-89, orb.latDeg - step);
-              else if (e.key === "+" || e.key === "=") orb.targetDist = orbZoomBy(orb.targetDist, 0.72);
-              else if (e.key === "-" || e.key === "_") orb.targetDist = orbZoomBy(orb.targetDist, 1.39);
+              else if (e.key === "+" || e.key === "=") orbApplyZoom(0.72);
+              else if (e.key === "-" || e.key === "_") orbApplyZoom(1.39);
               else if (e.key === "0") { const fromEarth = !!(window.SkyDsoApp && window.SkyDsoApp.has(getOrbitTargetObj())); orb.targetDist = orbHomeDist(); orb.latDeg = fromEarth ? 0 : 14; orb.lonDeg = fromEarth ? 0 : 28; orb.velLon = 0; orb.velLat = 0; }
               else handled = false;
               if (handled) {
@@ -25160,9 +25384,7 @@
           } else if (state.skyMode === "system3d") {
             sysZoomBy(0.7);
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 0.68);
-            state.orbit.tween = null;
-            syncOrbitControlsUI();
+            orbApplyZoom(0.68);
           } else {
             state.fovTarget = Math.max(20, (state.fovTarget != null ? state.fovTarget : state.fov) / 1.22);
           }
@@ -25175,9 +25397,7 @@
           } else if (state.skyMode === "system3d") {
             sysZoomBy(1.43);
           } else if (state.skyMode === "orbit3d") {
-            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 1.47);
-            state.orbit.tween = null;
-            syncOrbitControlsUI();
+            orbApplyZoom(1.47);
           } else {
             state.fovTarget = Math.min(92, (state.fovTarget != null ? state.fovTarget : state.fov) * 1.22);
           }
@@ -25776,7 +25996,13 @@
         on("orb-btn-info", "click", () => openDetailSheet(getOrbitTargetObj()));
         on("orb-zoom-slider", "input", (e) => {
           const v = Number(e.target.value) || 0;
-          state.orbit.targetDist = orbitSliderToDist(v);
+          const nextD = orbitSliderToDist(v);
+          const curD = state.orbit.targetDist;
+          if (v === 0 && curD >= orbMaxDist() - 0.05) {
+            orbApplyZoom(1.28, { instant: true });
+            return;
+          }
+          state.orbit.targetDist = nextD;
           if (state.orbit.tween) state.orbit.tween.dist = state.orbit.targetDist;
           syncOrbitControlsUI();
         });
@@ -26401,6 +26627,7 @@
             } else if (state.skyMode === "system3d") {
               const sy = state.sys, k = 0.28;
               if (sy.edge || sy.camTw) sysEdgeReset();
+              if (uzTicket && (Math.abs(dx) > 1 || Math.abs(dy) > 1)) uzTicket.cancel();
               sy.camLon = mod360(sy.camLon - dx * k);
               sy.camLat = Math.max(-89.5, Math.min(89.5, sy.camLat + dy * k));
               sy.velLon = -dx * k * 0.35;
@@ -26503,10 +26730,7 @@
           });
 
           const orbitDoubleZoom = () => {
-            state.orbit.tween = null;
-            state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, 0.55);
-            state.orbit.lastInteract = performance.now();
-            syncOrbitControlsUI();
+            orbApplyZoom(0.55);
           };
           let lastTapTs = 0, lastTouchDblTs = -1e9;
           canvas.addEventListener("dblclick", (e) => {
@@ -26537,11 +26761,7 @@
             } else if (state.skyMode === "system3d") {
               sysZoomBy(1 / k);
             } else if (state.skyMode === "orbit3d") {
-              const factor = 1 / k;
-              state.orbit.targetDist = orbZoomBy(state.orbit.targetDist, factor);
-              state.orbit.lastInteract = performance.now();
-              if (state.orbit.tween) state.orbit.tween.dist = state.orbit.targetDist;
-              syncOrbitControlsUI();
+              orbApplyZoom(1 / k, { keepTween: true });
             } else {
               state.fovTarget = Math.max(20, Math.min(92, (state.fovTarget != null ? state.fovTarget : state.fov) / k));
             }
@@ -26646,9 +26866,7 @@
               zeroVel();
             } else if (mode === "orbit3d") {
               const o = state.orbit, d0 = o.dist;
-              o.targetDist = orbZoomBy(o.targetDist, 1 / k);
-              o.dist = o.targetDist; o.tween = null; o.lastInteract = performance.now();
-              syncOrbitControlsUI();
+              if (orbApplyZoom(1 / k, { instant: true })) return;
               const E = window.SkyWebGLEngine;
               if (E && E.pickOrbitSurface && d0 > 1.001 && o.dist > 1.001) {
                 const r = canvas.getBoundingClientRect();

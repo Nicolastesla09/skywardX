@@ -1,0 +1,167 @@
+/* SKY-262: Cross-dissolve overlay + unified Orbit/Solar toolbar alignment + responsive toast/landscape safety. */
+
+.uz-fade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+}
+.uz-fade[hidden] {
+  display: none !important;
+}
+
+/* Shared Galactic Motion button identical across orbit3d & system3d (solar + earth), pinned outside Tools fold */
+.rail-motion-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px !important;
+  min-height: 36px !important;
+  flex: 0 0 36px;
+  padding: 0 11px;
+  margin: 0 0 6px auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f4f0e8;
+  background: rgba(7, 9, 15, 0.78);
+  border: 1px solid rgba(223, 188, 114, 0.55);
+  border-radius: 10px;
+  opacity: 1;
+}
+.rail-motion-btn.hidden,
+.rail-motion-btn[hidden] {
+  display: none !important;
+}
+.rail-motion-btn svg.uz-motion-ic {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: block;
+}
+.rail-motion-btn[aria-pressed="true"] {
+  background: rgba(20, 68, 52, 0.92) !important;
+  border-color: #4AC29A !important;
+  color: #8af5ce !important;
+  box-shadow: 0 0 0 1px rgba(74, 194, 154, 0.35), 0 0 14px rgba(74, 194, 154, 0.28);
+}
+
+/* Keep shared anchor buttons in the same visual slots at the bottom of the right rail */
+#sky-right-orbit-group #orb-btn-system { order: 95; }
+#sky-right-orbit-group [data-lab-dock] { order: 99; }
+#sky-right-system-group #sys-btn-surface { order: 95; }
+
+/* Respect red night vision */
+.night-vision .rail-motion-btn {
+  border-color: rgba(255, 92, 74, 0.55);
+  color: #ff9a8c;
+}
+.night-vision .rail-motion-btn[aria-pressed="true"] {
+  background: rgba(68, 16, 12, 0.92) !important;
+  border-color: #ff6b57 !important;
+  color: #ffb8ac !important;
+  box-shadow: 0 0 0 1px rgba(255, 92, 74, 0.38), 0 0 14px rgba(255, 92, 74, 0.28);
+}
+
+/* Keep transient toast strictly above bottom speed controls (- || +), peek cards, and guide banners */
+.phone-shell:has(#orbit-controls:not(.hidden)) #toast,
+.phone-shell:has(#system-controls:not(.hidden)) #toast {
+  bottom: 192px !important;
+  z-index: 95 !important;
+}
+
+/* Mobile portrait: keep button tidy, toast high above guide banner, drag hints compact */
+@media (max-width: 520px) {
+  .rail-motion-btn {
+    padding: 0 9px;
+    font-size: 11.5px;
+    margin-bottom: 0;
+  }
+  #orb-hint, #sys-hint {
+    top: 196px !important;
+    font-size: 11px !important;
+    max-width: 88vw !important;
+    padding: 5px 10px !important;
+  }
+  .phone-shell:has(#orbit-controls:not(.hidden)) #toast,
+  .phone-shell:has(#system-controls:not(.hidden)) #toast {
+    top: 10px !important;
+    bottom: auto !important;
+    font-size: 11px !important;
+    padding: 5px 10px !important;
+    z-index: 95 !important;
+  }
+}
+
+/* Mobile landscape (e.g. 773x337): full width + horizontal right rail so night-vision never clips */
+@media (orientation: landscape) and (max-height: 480px) {
+  .phone-shell {
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  #sky-right-rail {
+    display: flex !important;
+    flex-direction: row-reverse !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  #sky-rail-scroll {
+    display: flex !important;
+    flex-direction: row-reverse !important;
+    align-items: center !important;
+    gap: 5px !important;
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  #sky-right-rail .rail-motion-btn,
+  #sky-right-rail .rail-time-btn,
+  #sky-right-rail #btn-rail-more {
+    margin: 0 !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    flex: 0 0 auto !important;
+    padding: 0 8px !important;
+  }
+  #sky-right-rail #btn-red-night,
+  #sky-right-rail #btn-immersive,
+  #sky-right-rail #btn-toggle-fullscreen {
+    width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    flex: 0 0 32px !important;
+  }
+  #orb-hint, #sys-hint, #guide-offer {
+    display: none !important;
+  }
+  .phone-shell:has(#orbit-controls:not(.hidden)) #toast,
+  .phone-shell:has(#system-controls:not(.hidden)) #toast {
+    top: 4px !important;
+    bottom: auto !important;
+    font-size: 11px !important;
+    padding: 4px 10px !important;
+    z-index: 95 !important;
+  }
+  #app-bottom-nav {
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+  #app-bottom-nav button {
+    min-height: 36px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uz-fade {
+    display: none !important;
+  }
+}

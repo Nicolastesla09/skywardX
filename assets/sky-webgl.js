@@ -5461,7 +5461,12 @@
       : f.focusMoon && S.moonMeshes[f.focusMoon] ? S.moonMeshes[f.focusMoon].position
       : fid === "Moon" ? S.moonWorld : (bs[fid] ? bs[fid].world : bs.Sun.world);
     const fkey = fid + (f.focusMoon || "");
-    if (fkey !== S.focusId) { S.focusId = fkey; S.focusSnapAt = ts + 700; }
+    if (fkey !== S.focusId) {
+      S.focusId = fkey;
+      if (f.snapFocus) { S.focus.copy(tgt); S.focusSnapAt = 0; }
+      else S.focusSnapAt = ts + 700;
+    }
+    if (f.snapFocus) { S.focus.copy(tgt); S.focusSnapAt = 0; }
     if (S.uni === undefined) { try { S.uni = initUniverse(THREE, S); } catch (e) { S.uni = null; } }
     const U = S.uni || null;
     const lv = U && f.level ? f.level : "solar";   // universe map level (orrery stays the default)
@@ -7655,6 +7660,32 @@
     const o = { x: 0, y: 0, vis: false };
     if (!uniPointXY(S, U, pk, j, o)) return { x: 0, y: 0, vis: false };
     return o;
+  };
+  /* SKY-262: expose exact rendered world radius of a system body (for pixel-matched orbit3d <-> system3d seam) */
+  engine.getSystemBodyRadius = function (id, level, ch) {
+    if (level === "earth") {
+      if (id === "Earth") {
+        if (engine.earthRadiusWorld) {
+          const r = engine.earthRadiusWorld();
+          if (r > 0) return r;
+        }
+        const SS = global.SkySolarSystem, CM = global.SkyCosmicMap;
+        const lv = CM && CM.levelById && CM.levelById.earth;
+        if (SS && lv && lv.radiusLy) {
+          const Rf = SS.mapRadius("log", SS.SCALES.log.frameAU);
+          return Rf * 6371 / (lv.radiusLy * UNI_KM_PER_LY);
+        }
+      }
+      return 0;
+    }
+    const S = engine.system;
+    if (!S) return 0;
+    const b = S.byBody && S.byBody[id];
+    if (!b) return 0;
+    const lockD = 1.2;
+    const h = Math.max(1, ch || (engine.renderer && engine.renderer.domElement ? engine.renderer.domElement.clientHeight : 768));
+    const wpp = (2 * Math.tan(25 * DEG)) / h;
+    return b.pxR * 2.4 * wpp * lockD;
   };
   engine.debugSystem = function () {
     const S = engine.system, SS = global.SkySolarSystem;

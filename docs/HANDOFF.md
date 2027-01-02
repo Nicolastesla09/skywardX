@@ -1,5 +1,48 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-262-unified-zoom` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `e1e2219`). Chỉ đẩy lên `origin/feat/sky-262-unified-zoom`.
+
+### `SKY-262` — Bề mặt và Hệ Mặt Trời là một khối thống nhất
+- **Tệp mới/sửa chính:** `assets/unified-zoom.js`, `assets/unified-zoom.css`, `assets/sky-webgl.js`, `index.html`, `sw.js`, `tests/sky-262-unified-zoom.test.mjs`, `docs/verification/sky-262/`.
+- **VIỆC 1 — Zoom liền mạch (`orbit3d ↔ system3d`):**
+  - Gom mọi thao tác zoom của `orbit3d` (phím `+/-`, nút `+/-`, chạm đúp, lăn chuột, chụm, thanh trượt `v===0`) qua `orbApplyZoom()` và bộ tích luỹ vượt ngưỡng `1.25×` kèm chống bật ngược (`cooldownMs: 550`, `resetMs: 700`) trong `assets/unified-zoom.js`.
+  - Khớp cỡ hành tinh trên màn hình bằng chia đôi đơn điệu 24 bước (`matchSysDist`/`matchOrbDist`) + `engine.getSystemBodyRadius()` (gồm cả công thức hằng `RE` cho mức `earth` trước khi `L.earth` dựng xong) và cờ `f.snapFocus` (`s.snapFocusFrames = 4`) + khoá tạm `s.seamHoldUntil` (`900ms`) tránh lệch `viewShiftX`.
+  - Định tuyến thông minh: `Earth` & `Moon` → `level: "earth"`, mặt trăng hành tinh khác (`SkyMoons`) → hành tinh mẹ trên `level: "solar"` kèm `moonFocus`, thiên thể Hệ Mặt Trời → `solar`, thiên thể ngoài Hệ Mặt Trời (`M31`, `SgrA`, ngoại hành tinh…) → giữ nguyên giới hạn cũ và ẩn nút `Galactic`.
+  - Lồng ảnh chuyển mượt bằng `<canvas id="uz-fade">` tái sử dụng duy nhất (tôn trọng `prefers-reduced-motion`).
+  - Fix phụ phát hiện qua ảnh: sửa `wLive()` thiếu fallback `"LIVE"` khiến `#orb-peek-meta` hiện `"814k km • undefined"`.
+- **VIỆC 2 — Nút Chuyển động (`Galactic`) thống nhất:**
+  - Chuyển `#orb-btn-motion` và `#sys-tgl-gal` ra ngoài nhóm gập `Tools`, cùng một khe phải trên cả `orbit3d`, `system3d` (`solar` lẫn `earth`): `x=1229, y=151, w=126, h=36` ở `1366×768`.
+  - Bỏ lời gọi `tg("sys-tgl-gal", ...)` trùng lặp làm ghi đè class/tụt chiều cao xuống `28px`; `uzSyncMotionButtons()` làm chủ hoàn toàn icon SVG, nhãn (`Galactic` / `Thiên hà`), tooltip, trạng thái bật ngọc lục bảo rõ nét và đêm đỏ.
+  - Bấm từ `orbit3d` lưu vé quay về (`uzTicket`: hành tinh, góc nhìn, khoảng cách, `fxId`, `realtime`, `autoSpin`), mở `system3d` + bật `setSysMotion(true)` mà **không** tự đổi `timeOffsetMin`; bấm lại tắt và quay về đúng trạng thái cũ. Kéo chuột hoặc `sysPan` trong `system3d` huỷ ngay `uzTicket` (không giật người dùng về).
+- **VIỆC 3 — Dọn lớp phủ & đáp ứng màn hình:**
+  - Tự ẩn `#guide-offer`, `#orb-hint`, `#sys-hint`, và toast cũ khi qua điểm nối; thay câu toast theo đúng ngữ cảnh (`Earth & Moon — true scale`, `Galactic Motion — Sun & planets through the Milky Way`).
+  - `#toast` nâng `z-index: 95` tránh bị `#guide-offer` che, nâng trên `- ‖ +` trên desktop (`bottom: 192px`), đưa lên mép trên trên `384×677` & `773×337`.
+  - Trên `773×337` ngang ngắn (`orientation: landscape and max-height: 480px`), bỏ khung hộp `430px`, dùng toàn chiều ngang `100vw`, xếp thanh phải + `#sky-rail-scroll` nằm ngang để không cắt nút đêm đỏ hay `Galactic`.
+- **Số liệu kiểm chứng trên GPU thật (`ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 ... D3D11)`):**
+  - Sai số góc tại điểm nối trên cả 6 thiên thể: `Earth` `err=0.00%` (`d=7.749`), `Saturn` `err=0.00%` (`d=0.448`), `Mars` `err=0.00%` (`d=0.108`), `Moon` `err=0.00%` (`d=7.749`), `Sun` `err=0.00%` (`d=0.255`), `Pluto` `err=0.00%` (`d=0.068`).
+  - Zoom vào lại từ `Saturn`: quay về `orbit3d/Saturn` (`d=11.51`).
+  - Vé `Galactic`: `before` (`Saturn`, `22°/44°`, `d=6.2`, `off=0`) → `during` (`system3d`, `motion=true`, `off=0`) → `after` (`Saturn`, `22°/44°`, `d=6.2`, `motion=false`). Kéo chuột huỷ vé: `afterDragTicket=false`.
+  - Chốt ngoài Hệ Mặt Trời (`M31`): `motionBtnHidden=true`, zoom ra vẫn giữ `orbit3d`.
+  - 5 lượt đi–về liên tục (`Earth → system3d → galaxy → solar`): heap phẳng `[117.3, 117.3, 117.3, 117.3, 117.3] MB`.
+  - `ERRORS: 0 []`; video quay thật: `docs/verification/sky-262/sky-262-seamless-zoom.webm` (~13 MB).
+- **Phản biện độc lập (2 agent phụ mới):**
+  - **Pass #1:** Trung bình thấp (`1.0–6.5/10`) do `Earth` lệch `158%`, nút `Galactic` tụt `36→28px` và biến mất ở mức `earth`, `guide-offer`/toast cũ đè chữ, `773×337` bị đóng khung `430px`. Đã sửa toàn bộ.
+  - **Pass #2:** Điểm TB `5.3/10` (desktop `6.1/10`, cao nhất `saturn-seam-04-back-orbit.png` `8.0/10`, `motion-on-from-saturn.png` `7.5/10`). Pass #2 xác nhận `Galactic` `36px` + đêm đỏ + `0.00%` + RAM phẳng đạt, nhưng còn chỉ ra: toast đè `- ‖ +`/guide/telemetry, thanh phải `773×337` cắt nút đêm đỏ, và `moon-zoomout-earth-level.png` trùng khung gần chưa lùi xa. **Đã vá tiếp sau Pass #2:** nâng `#toast` `z-index: 95` (desktop `bottom: 192px`, portrait/landscape `top`), xếp `#sky-rail-scroll` nằm ngang ở `773×337` (đã mở ảnh xác nhận sạch cả `Galactic`, `Motion`, đêm đỏ, `Tools`), chụp lại `moon-zoomout-earth-level.png` thấy rõ vành quỹ đạo Trái Đất–Mặt Trăng & các vệ tinh.
+- **Verification Gate (`AGENTS.md` §7):**
+  - `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/sky-262-unified-zoom.test.mjs`: **39/39 qua**.
+  - `node --test tests/*.test.mjs`: **1.108/1.110 qua** (2 lỗi duy nhất là CRLF Windows cục bộ trên `tests/packs.test.mjs` cho `assets/packs.json` và `_headers`).
+  - `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+  - `cd mobile && npm ci --no-audit --no-fund && npm test && npm run build`: **10/10 qua**, build exit `0`.
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - Chưa chạy thêm Critic Pass #3 sau lượt vá CSS cuối (`toast` + `#sky-rail-scroll` ngang `773×337`); đã tự mở 6 ảnh cập nhật xác nhận bằng mắt.
+  - Khác biệt engine dựng 3D có sẵn (chưa hợp nhất shader): hướng chiếu sáng/độ nghiêng vành đai/mây giữa `orbit3d` (hệ hành tinh cục bộ) và `system3d` (hệ hoàng đạo) vẫn nhảy khi lồng mờ qua điểm nối — rõ nhất ở `Earth` (Ấn Độ có đêm → Úc ban ngày sáng).
+  - Trong `orbit3d` đêm đỏ (`saturn-orbit-night.png`), Sao Thổ bệt màu đỏ phẳng mất dải mây so với `system3d` đêm đỏ.
+  - Chồng nhãn 3D có sẵn ở cụm Mặt Trăng/Sao Thổ và vùng nhân Mặt Trời trong chế độ `Galactic`; bottom dock cắt ngắn chữ trên màn hẹp (`Solar / System •...`, `So...`, `Sat...`).
+  - Thanh công cụ tốc độ quay `10 h 39 min per turn` vẫn hiện trong `system3d` khi đang bám Sao Thổ (tính năng có sẵn của `body-spin.js`).
+  - Chưa kiểm thử trên điện thoại thật (chụm 2 ngón đa điểm thực tế, nút Back phần cứng Android, vùng an toàn notch, hiệu năng WebView).
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-259-camera` (CHƯA gộp vào `main`)
 
 **Luật Git:** Không push, không merge vào `main` (`origin/main` giữ nguyên tại `aec803c`). Chỉ đẩy lên `origin/feat/sky-259-camera`.

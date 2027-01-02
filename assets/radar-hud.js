@@ -321,7 +321,7 @@
     },
     Sun: {
       cat: "star",
-      tempVi: "5.778 K", tempEn: "5,778 K",
+      tempVi: "5.772 K", tempEn: "5,772 K",
       tempNoteVi: "Nhiệt độ bề mặt quang cầu; lõi bên trong nóng tới ~15 triệu K.",
       tempNoteEn: "Photosphere temperature; the core burns at ~15 million K.",
       radVi: "1,00 R☉ (696.340 km)", radEn: "1.00 R☉ (696,340 km)",
@@ -878,6 +878,7 @@
   }
 
   function enhanceDetailSheet(obj, lang) {
+    if (global.SkyCalmCard) return; // SKY-266 calm-card owns #detail-sheet presentation
     const doc = global.document;
     if (!doc) return;
     const fullWrap = doc.querySelector('#detail-sheet [data-tier="full"]');

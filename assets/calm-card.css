@@ -1,0 +1,587 @@
+/* SKY-266: Calm, airy editorial rewrite of #detail-sheet.
+   - Single typeface ("Be Vietnam Pro"), 2 text colors (primary + secondary), 1 accent color (#DFBC72) for interactive items only.
+   - Zero nested boxes, zero emojis in content, zero ALL-CAPS lines, zero monospace for prose.
+   - 15px body text, >=13px secondary text, generous spacing, >=44px touch targets.
+   - Compatible with VI/EN, red .night-vision, SKY-258 drag/resize, SKY-265 close fix, and prefers-reduced-motion. */
+
+#detail-sheet {
+  --cc-bg: #0D1017;
+  --cc-surface-hi: rgba(255, 255, 255, 0.055);
+  --cc-line: rgba(244, 242, 238, 0.12);
+  --cc-fg: #F4F2EE;
+  --cc-muted: #A6A9B4;
+  --cc-accent: #DFBC72;
+  --cc-accent-soft: rgba(223, 188, 114, 0.12);
+  background: var(--cc-bg) !important;
+  border-color: var(--cc-line) !important;
+  color: var(--cc-fg);
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  padding: 8px 20px 14px !important;
+  overflow: hidden;
+  z-index: 68 !important;
+}
+body:has(#detail-sheet.cc-active:not(.hidden)) #orb-hint {
+  display: none !important;
+}
+
+/* Hide stray resize corner arc at rest & after menu/subpage clicks; reveal gently on resize/hover only */
+#detail-sheet.cc-active .pd-resizer.pd-se::after {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+#detail-sheet.cc-active.pd-resizing .pd-resizer.pd-se::after {
+  opacity: 0.72;
+}
+
+/* Keep legacy nodes alive in DOM for existing JS/tests without rendering old dense boxes */
+#detail-sheet.cc-active #det-head-actions,
+#detail-sheet.cc-active #detail-body {
+  display: none !important;
+}
+#detail-sheet.cc-active .sk-body-legacy {
+  display: none !important;
+}
+#detail-sheet.cc-active .sk-head {
+  padding: 0 0 2px !important;
+  gap: 8px;
+  align-items: center;
+}
+#detail-sheet.cc-active #det-title {
+  font-family: "Be Vietnam Pro", system-ui, sans-serif !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.015em;
+  color: var(--cc-fg) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  display: block !important;
+}
+#detail-sheet.cc-active #btn-close-detail,
+#detail-sheet.cc-active .pd-expand-btn {
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cc-muted) !important;
+  border-radius: 10px;
+}
+#detail-sheet.cc-active #btn-close-detail:hover,
+#detail-sheet.cc-active .pd-expand-btn:hover {
+  background: var(--cc-surface-hi) !important;
+  color: var(--cc-accent) !important;
+}
+#detail-sheet .sk-body {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+/* Root viewport & bulletproof absolute slide between overview and subpages (zero text peeking!) */
+#cc-root {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  color: var(--cc-fg);
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+}
+.cc-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+.cc-pane {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: var(--cc-bg);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
+}
+#cc-overview {
+  gap: 10px;
+  padding: 2px 0 4px;
+  transform: translateX(0);
+  visibility: visible;
+}
+#cc-subpage {
+  gap: 10px;
+  padding: 2px 0 8px;
+  transform: translateX(100%);
+  visibility: hidden;
+}
+#cc-root[data-page="sub"] #cc-overview {
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+#cc-root[data-page="sub"] #cc-subpage {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+
+/* 1. Single quiet type subtitle right below title — NEVER negative margin clipped! */
+.cc-type-line {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--cc-muted);
+}
+
+/* 2. Action strip: Du hành, Nghe, ⋯ */
+.cc-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.cc-act-btn {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid var(--cc-accent);
+  background: transparent;
+  color: var(--cc-accent);
+  font: 600 14.5px/1 "Be Vietnam Pro", system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease;
+}
+.cc-act-btn.cc-primary {
+  flex: 1 1 auto;
+}
+.cc-act-btn.cc-secondary {
+  flex: 1 1 auto;
+  border-color: var(--cc-line);
+  color: var(--cc-fg);
+}
+.cc-act-btn.cc-secondary[aria-pressed="true"] {
+  border-color: var(--cc-accent);
+  background: var(--cc-accent-soft);
+  color: var(--cc-accent);
+}
+.cc-act-btn.cc-more {
+  flex: 0 0 44px;
+  width: 44px;
+  padding: 0;
+  border-color: var(--cc-line);
+  color: var(--cc-accent);
+  font-size: 20px;
+  line-height: 1;
+}
+.cc-act-btn:hover,
+.cc-act-btn:focus-visible {
+  background: var(--cc-accent-soft);
+  border-color: var(--cc-accent);
+  outline: none;
+}
+.cc-act-btn[hidden] {
+  display: none !important;
+}
+
+/* Overflow popover menu (⋯) */
+.cc-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 224px;
+  max-width: calc(100vw - 40px);
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(244, 242, 238, 0.2);
+  background: #141822;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(0, 0, 0, 0.45);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cc-more-menu[hidden] {
+  display: none !important;
+}
+.cc-menu-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cc-fg);
+  font: 500 14px/1.3 "Be Vietnam Pro", system-ui, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.cc-menu-item:hover,
+.cc-menu-item:focus-visible {
+  background: var(--cc-surface-hi);
+  color: var(--cc-accent);
+  outline: none;
+}
+
+/* 3. One crisp intro sentence (<= 20 words) */
+.cc-intro {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 400;
+  color: var(--cc-fg);
+}
+
+/* 4. Exactly 3 most important stats, hairline-divided, zero boxes */
+.cc-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--cc-line);
+  border-bottom: 1px solid var(--cc-line);
+  padding: 12px 0;
+}
+.cc-stat {
+  min-width: 0;
+  padding: 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cc-stat:first-child { padding-left: 0; }
+.cc-stat:last-child { padding-right: 0; }
+.cc-stat + .cc-stat {
+  border-left: 1px solid var(--cc-line);
+}
+.cc-stat-lbl {
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--cc-muted);
+}
+.cc-stat-val {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-fg);
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.cc-stat-cmp {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--cc-muted);
+}
+
+/* 5. Single calm lifecycle bar for stars with data */
+.cc-life-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cc-life-btn[hidden] { display: none !important; }
+.cc-life-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.cc-life-lbl {
+  color: var(--cc-accent);
+  font-weight: 600;
+}
+.cc-life-rem {
+  color: var(--cc-muted);
+  font-variant-numeric: tabular-nums;
+}
+.cc-life-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(244, 242, 238, 0.14);
+  overflow: hidden;
+}
+.cc-life-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cc-accent);
+}
+.cc-life-btn:focus-visible .cc-life-lbl {
+  text-decoration: underline;
+}
+
+/* 6. Up to 4 clean chevron navigation rows (hairline-separated, zero boxes) */
+.cc-nav-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--cc-line);
+}
+.cc-nav-row {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--cc-line);
+  background: transparent;
+  color: var(--cc-fg);
+  font: 500 15px/1.28 "Be Vietnam Pro", system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.cc-nav-row:hover,
+.cc-nav-row:focus-visible {
+  color: var(--cc-accent);
+  outline: none;
+}
+.cc-nav-chev {
+  flex: 0 0 auto;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--cc-accent);
+}
+
+/* ---------- Subpage Layout ---------- */
+.cc-sub-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--cc-line);
+  padding-bottom: 8px;
+}
+.cc-back-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--cc-accent);
+  font: 600 15px/1 "Be Vietnam Pro", system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cc-back-btn:hover,
+.cc-back-btn:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+.cc-sub-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--cc-fg);
+}
+.cc-kv-list {
+  display: flex;
+  flex-direction: column;
+}
+.cc-kv-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--cc-line);
+}
+.cc-kv-row:last-child { border-bottom: 0; }
+.cc-kv-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cc-kv-k {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--cc-muted);
+}
+.cc-kv-v {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-fg);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.cc-kv-note {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--cc-muted);
+}
+.cc-sub-prose {
+  margin: 4px 0 0;
+  font-size: 15px;
+  line-height: 1.58;
+  color: var(--cc-fg);
+}
+.cc-warning {
+  margin: 4px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--cc-line);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cc-accent);
+  font-weight: 500;
+}
+
+/* Trim excess dark void on default desktop card — hug content cleanly with breathing room */
+@media (min-width: 720px) and (min-height: 640px) {
+  #detail-sheet.cc-active:not([data-pd-sized="1"]):not(.pd-expanded) {
+    height: auto !important;
+    min-height: 452px !important;
+    max-height: 82vh !important;
+  }
+  #detail-sheet.cc-active:not([data-pd-sized="1"]):not(.pd-expanded) .cc-track {
+    flex: 0 0 auto;
+    min-height: 392px;
+  }
+  #detail-sheet.cc-active:not([data-pd-sized="1"]):not(.pd-expanded) #cc-root[data-page="sub"] .cc-track {
+    min-height: 260px;
+  }
+  #detail-sheet.cc-active:not([data-pd-sized="1"]):not(.pd-expanded) .cc-pane {
+    position: relative;
+    inset: auto;
+  }
+  #detail-sheet.cc-active:not([data-pd-sized="1"]):not(.pd-expanded) #cc-root[data-page="overview"] #cc-subpage {
+    position: absolute;
+    inset: 0;
+  }
+  #detail-sheet.cc-active:not([data-pd-sized="1"]):not(.pd-expanded) #cc-root[data-page="sub"] #cc-overview {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* ---------- Tight Mobile Fit (NO vertical scroll on 384x677 overview, NO search-bar collision!) ---------- */
+@media (max-width: 480px) {
+  body:has(#detail-sheet.cc-active:not(.hidden)) #sky-search-bar-wrap {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 150ms ease;
+  }
+  #detail-sheet.cc-active {
+    padding: 4px 16px 8px !important;
+    max-height: 95% !important;
+  }
+  #detail-sheet.cc-active:not([data-pd-sized="1"]):not(.pd-expanded) {
+    min-height: 540px;
+  }
+  #detail-sheet.cc-active #det-title {
+    font-size: 20px !important;
+  }
+  #cc-overview {
+    gap: 6px;
+  }
+  .cc-type-line { font-size: 13px; }
+  .cc-intro { font-size: 14.5px; line-height: 1.38; }
+  .cc-stats { padding: 7px 0; }
+  .cc-stat { padding: 0 7px; }
+  .cc-stat-val { font-size: 15.5px; }
+  .cc-stat-lbl, .cc-stat-cmp { font-size: 12.5px; line-height: 1.22; }
+  .cc-life-btn { min-height: 44px; padding: 2px 0; gap: 4px; }
+  .cc-nav-row { min-height: 44px; padding: 4px 2px; font-size: 14.5px; }
+}
+
+/* ---------- Short Landscape Fit (e.g. 773x337): 2-column calm card, zero bottom-nav clipping! ---------- */
+@media (orientation: landscape) and (max-height: 480px) {
+  body:has(#detail-sheet.cc-active:not(.hidden)) #sky-search-bar-wrap,
+  body:has(#detail-sheet.cc-active:not(.hidden)) #app-bottom-nav {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  #detail-sheet.cc-active {
+    position: fixed !important;
+    top: 40px !important;
+    left: 14px !important;
+    right: 14px !important;
+    bottom: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    transform: none !important;
+    border-radius: 16px !important;
+    border: 1px solid var(--cc-line) !important;
+    padding: 4px 18px 8px !important;
+    z-index: 98 !important;
+  }
+  #detail-sheet.cc-active .sk-sheet-handle,
+  #detail-sheet.cc-active .sk-tab,
+  #detail-sheet.cc-active .sk-grip { display: none !important; }
+  #detail-sheet.cc-active #det-title { font-size: 19px !important; }
+  #detail-sheet.cc-active .sk-head { padding: 0 !important; min-height: 36px; }
+  #cc-overview {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 20px;
+    row-gap: 4px;
+    align-content: start;
+    overflow-y: auto;
+    padding-bottom: 0;
+  }
+  #cc-overview .cc-type-line { grid-column: 1; grid-row: 1; }
+  #cc-overview .cc-intro { grid-column: 1; grid-row: 2; font-size: 13.5px; line-height: 1.32; }
+  #cc-overview .cc-stats { grid-column: 1; grid-row: 3; padding: 6px 0; }
+  #cc-overview .cc-life-btn { grid-column: 1; grid-row: 4; padding: 2px 0; gap: 3px; }
+  #cc-overview .cc-actions { grid-column: 2; grid-row: 1; align-self: start; }
+  #cc-overview .cc-nav-list { grid-column: 2; grid-row: 2 / span 3; align-self: end; border-top: 1px solid var(--cc-line); }
+  #cc-overview .cc-nav-row { min-height: 44px; height: 44px; padding: 0 2px; font-size: 13.5px; }
+  .cc-stat-val { font-size: 15.5px; }
+  .cc-stat-lbl, .cc-stat-cmp { font-size: 12px; line-height: 1.2; }
+  #cc-subpage { padding: 2px 0 8px; }
+}
+
+/* ---------- Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .cc-pane,
+  .cc-act-btn {
+    transition: none !important;
+  }
+}
+
+/* ---------- Red Night-Vision Mode ---------- */
+.night-vision #detail-sheet {
+  --cc-bg: #120202;
+  --cc-surface-hi: rgba(255, 110, 96, 0.12);
+  --cc-line: rgba(214, 72, 58, 0.34);
+  --cc-fg: #ffc6bc;
+  --cc-muted: #d98276;
+  --cc-accent: #ff9c8a;
+  --cc-accent-soft: rgba(214, 72, 58, 0.18);
+  filter: none !important;
+}
+.night-vision .cc-more-menu {
+  background: #1a0404;
+}

@@ -1,5 +1,49 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-266-calm-card` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Nhánh này tạo từ `origin/main` (`3b6b36f`) và đã gộp sạch `origin/feat/sky-265-close-fix` (`432e19f`). Chỉ đẩy lên `origin/feat/sky-266-calm-card`.
+
+### `SKY-266` — Viết lại thẻ hồ sơ thiên thể cho thoáng (`#detail-sheet`)
+- **Tệp mới/sửa chính:** `assets/calm-card.css`, `assets/calm-card.js`, `assets/planet-weather.js`, `assets/radar-hud.js`, `index.html`, `sw.js`, `tests/sky-266-calm-card.test.mjs`, `docs/verification/sky-266/`.
+- **Kiến trúc viết lại hoàn toàn (KHÔNG bọc `<details>` cũ):**
+  - **Trang đầu** theo đúng thứ tự 1–6 (ẩn `#det-head-actions`, `#detail-body` và `.sk-body-legacy` khỏi hiển thị nhưng giữ nguyên toàn bộ ID DOM cũ cho mã/test đọc):
+    1. Tên đơn ngữ thuần VI/EN (bỏ tiền tố `Sun —`, bỏ ngoặc tiếng Anh/biệt danh `Betelgeuse`, `Andromeda`, `Orion`, `Cột Sáng Tạo`, `Ngọc trai đại dương`, bỏ `Hố đen`/`Chòm sao` thừa trong tiêu đề) + 1 dòng loại thiên thể đúng bản chất (Mặt Trời = `Sao lùn vàng (G2V)`).
+    2. Hàng nút `Du hành`, `Nghe` (đổi trạng thái `Dừng`), và menu `⋯` (`Kể chuyện`, `Đi theo hướng này`, `Thử với...`, `Khóa trên bầu trời`, `Xem trên bản đồ`, `Soi 3D`, `Công thức & mô hình`).
+    3. Một câu giới thiệu ngắn (<= 20 từ).
+    4. Đúng **3 thông số quan trọng nhất** có so sánh dễ hiểu, không lặp lại ở trang con, kiểu số Việt (`5.772 K`, `1,35 keV`, `năm AS`, giữ ký hiệu `☉`).
+    5. Thanh vòng đời ngôi sao (chỉ sao có dữ liệu, bỏ đếm ngược giây — ghi `"còn khoảng 5,4 tỷ năm"`), bấm mở `"Vòng đời ngôi sao"`.
+    6. Tối đa **4 dòng mục `›`** (`Cấu tạo & kích thước`, `Quỹ đạo & hệ thống`, `Cách quan sát`, `Dành cho người thích vật lý`), ẩn mục rỗng.
+  - **Trang con trượt nội bộ** (`position: absolute; inset: 0;` không hé chữ trang kia): tối đa 6 dòng `tên–số` + đoạn ngắn; nút `‹ Quay lại`, `Esc` và nút Back Android quay về trang đầu trước rồi mới đóng thẻ.
+  - **Trình bày thoáng:** 1 kiểu chữ (`Be Vietnam Pro`), 2 màu chữ (chính/phụ) + 1 màu nhấn (`#DFBC72` chỉ cho thứ bấm được), không khung lồng khung, không emoji trong nội dung, không VIẾT HOA cả dòng, không chữ đơn cách cho câu văn, vùng chạm >= 44px, hỗ trợ `.night-vision` và `prefers-reduced-motion`.
+  - **Đáp ứng màn hình:**
+    - `1366×768`: co chiều cao thẻ ôm sát nội dung (`475–545px`), `10/10` thiên thể `needsScrollY: false`, ẩn góc kéo `.pd-resizer.pd-se::after` khi nghỉ/mở menu/trang con.
+    - `384×677`: ẩn thanh tìm kiếm `#sky-search-bar-wrap` khi thẻ mở (không đè tay nắm kéo), `10/10` thiên thể `needsScrollY: false`, `0` tiêu đề cắt cụt.
+    - `773×337`: bố cục 2 cột ngang, ẩn tạm thanh tìm kiếm và bottom nav khi mở thẻ, `3/3` thiên thể `needsScrollY: false`, đủ 4 dòng mục `›`, không cắt đáy.
+- **Danh sách lỗi khoa học đã sửa kèm nguồn:**
+  - **Mặt Trời — thành phần lõi vs bề mặt** (`index.html`): sửa `73% H / 25% He` (là bề mặt/quang cầu) → lõi hiện tại **`~34% hydro, ~64% heli`**. Nguồn: *Bahcall, Serenelli & Basu (2005), ApJ 621, L85 (Standard Solar Model BS05)*.
+  - **Mặt Trời — số hành tinh & tách Kuiper / Oort** (`index.html`): `"Trái Đất & 8 Hành tinh"` → **`"8 hành tinh"` / `"8 planets"`**; bỏ nhãn `"Băng thiên hà"`, tách thành **`Vành đai Kuiper` (`30–50 AU`, vật thể băng)** và **`Đám mây Oort` (`2.000–100.000 AU`, vật thể băng)**. Nguồn: *IAU Resolution B5 (2006); NASA Solar System Fact Sheet*.
+  - **Mưa nhật hoa** (`assets/planet-weather.js`): sửa `"hàng chục triệu độ"` → plasma đã nguội dần (**vài chục nghìn K**) rơi dọc đường sức từ về bề mặt. Nguồn: *Antolin et al. (2015), ApJ 806, 81*.
+  - **Loại thiên thể & quan sát Mặt Trời** (`index.html`, `assets/calm-card.js`): bỏ nhãn `"Hành tinh"`, bỏ `"Đêm nay"`, đổi thành **`"Cao nhất lúc HH:MM"`** kèm cảnh báo không nhìn trực tiếp, chỉ dùng kính lọc Mặt Trời đạt chuẩn **ISO 12312-2**, ống nhòm và kính thiên văn cần bộ lọc gắn phía trước ống kính.
+  - **So sánh "giống thời tiết %"** (`assets/planet-weather.js`): `getSimilarPlanets("Sun")` trả `[]` (không so sánh thời tiết giữa sao và hành tinh).
+  - **Đồng nhất nhiệt độ bề mặt Mặt Trời** (`assets/radar-hud.js`, `assets/calm-card.js`): thống nhất **`5.772 K`** (`5,772 K` EN) theo *IAU 2015 Resolution B3* (bỏ `5.778 K`).
+  - **Đỉnh Gamow & ngữ cảnh Chandrasekhar** (`assets/calm-card.js`): ghi **`~5,9 keV (nhiệt lõi 1,35 keV)`** kèm giải thích Mặt Trời (`1,00 M☉`) nhẹ hơn giới hạn Chandrasekhar (`1,44 M☉`) nên kết thúc là sao lùn trắng.
+  - **Rà soát thiên thể khác:** `Venus` `96,5% CO₂`, phân biệt `Tự quay` (243 ngày theo sao vs ngày Mặt Trời 117 ngày); `Earth` `Tự quay 23 giờ 56 phút`, `1 g`; `Jupiter`/`Saturn` tách lõi đá-băng khuếch tán khỏi khí quyển H/He (*NASA Juno/Cassini*); `Betelgeuse` `~764× Mặt Trời ≈ 3,55 AU` (**`~3,55 AU, qua vành đai đá`**, không ghi `"nuốt tới quỹ đạo Sao Hỏa"` — *Joyce et al. 2020, ApJ 902, 63*); `SgrA*` `"không gì thoát được"`; `M16` sao trẻ hình thành trên toàn tinh vân, nổi tiếng với Cột Sáng Tạo; `M31` ghi rõ thiên hà xoắn ốc lớn gần Ngân Hà nhất.
+- **Nội dung cũ được bỏ/ẩn khỏi trang đầu (vẫn còn ID ẩn trong DOM hoặc chuyển vào trang con):**
+  - Ẩn `#det-sound-card` (giữ `#det-sound-method` cho test), `#det-head-actions` (thay bằng hàng `Du hành`/`Nghe`/`⋯`), khối `<details>` lồng nhiều khung của `radar-hud.js` (bỏ qua khi có `SkyCalmCard`).
+  - Bỏ đếm ngược từng giây của `T-Minus`, bỏ nhãn `"Đêm nay"` và phần trăm `"giống thời tiết"` trên Mặt Trời, bỏ emoji nội dung (`🚀`, `🎧`, `🔍`…), bỏ dòng tiêu đề ghép song ngữ/ID và dòng `#det-sub` trùng lặp.
+  - Gộp 3 ô Cấp sáng/Phương vị/Độ cao + thẻ gallery/thời tiết/công thức dày đặc khỏi trang đầu — chuyển thông số vào 3 số chính và 4 trang con (`Cấu tạo & kích thước`, `Quỹ đạo & hệ thống`, `Cách quan sát`, `Dành cho người thích vật lý`).
+- **Phản biện độc lập (2 lượt agent phụ MỚI, kiểm tra đủ 32/32 ảnh `before` & `after` trên RTX 3050):**
+  - **Lượt 1 (`db1f285d`):** `before-*` TB **`2,63/10`** → `after-*` TB **`5,90/10`** (desktop `6,72`, mobile `5,39`, landscape `3,50`). Chỉ ra lỗi ghép chuỗi `TRAPPIST-1e`, màn ngang `773×337` cắt đáy, thanh tìm kiếm lộ sau tay nắm mobile, tên song ngữ cắt cụt 6/10 tiêu đề mobile, so sánh Sao Hỏa của `Betelgeuse`, góc kéo vàng lộ. Đã sửa toàn bộ.
+  - **Lượt 2 (`557399b8`):** `after-*` TB **`7,82/10`** — desktop **`8,27/10`** (`Sun`, `en-Sun`, `Earth`, `Moon`, `Moon-night`, `TRAPPIST-1e` đều **`9,0/10`**, `Venus`/`Betelgeuse` **`8,5/10`**, `Ori`/`Sun-sub-physics` **`8,0/10`**), mobile **`7,70/10`**, landscape **`6,00/10`**.
+  - **Sau lượt 2 (đã vá & mở ảnh kiểm tra bằng mắt):** sửa đủ 4 nhóm lỗi cuối: (1) bỏ khoảng trắng sau `~`, cho phép xuống dòng sau số trước `năm\u00A0AS` (hết hẳn `năm A / S` và hết chạm mép trên `SgrA` `384×677` & `773×337`), (2) căn lại grid ngang `773×337` hiện đủ **4/4** dòng mục `›` (`needsScrollY: false` trên cả `Sun`, `Venus`, `SgrA`), (3) hạ `min-height` trang con (`260px`) hết khoảng trống ở `Sun-sub-observe` và bỏ `:focus-within` trên góc kéo vàng, (4) chỉnh câu từ `M16`/`SgrA*`/`Sun`/`Venus`/`Betelgeuse` (`needsScrollY: false` đạt **`23/23`** khung hình!).
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - Chưa chạy thêm Critic Pass #3 sau lượt vá cuối (4 điểm trên đã tự mở 6 ảnh cập nhật xác nhận bằng mắt).
+  - Một số dòng phụ vẫn có thể gặp chữ lẻ đơn ngắn ở cột hẹp `384×677` (`chảy`, `Đất`, `mặt`).
+  - Menu `⋯` vẫn giữ `"Soi 3D"` ngoài 6 mục gốc để không mất đường vào cảnh 3D; trên `Ori`, nút `Nghe` bị ẩn theo trạng thái `det-btn-sound-mini` của chòm sao.
+  - Chưa có bản dịch EN sâu cho từng dòng giải thích nhỏ bên trong dữ liệu động cũ của một số hành tinh/sao ít gặp ngoài bộ 10 thiên thể kiểm thử.
+  - Chưa kiểm thử trực tiếp trên điện thoại thật (cử chỉ kéo/chụm, nút Back phần cứng Android, vùng an toàn notch, VoiceOver/TalkBack, hiệu năng WebView).
+
 ## Bàn giao ngày 02/01/2027 · Đã gộp vào `main` (`SKY-261`, `SKY-262`, `SKY-263`, `SKY-264`)
 
 Theo yêu cầu của chủ dự án ("đẩy lên main đi"), cả `feat/sky-263-nebula-soul` (`b5258c3`) và `feat/sky-264-radar-hud` (`033d706`, gồm sẵn `feat/sky-261-detail-card` + `feat/sky-262-unified-zoom`) đã được gộp sạch vào `main`.

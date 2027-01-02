@@ -889,6 +889,7 @@
   <link rel="stylesheet" href="./assets/unified-zoom.css" />
   <link rel="stylesheet" href="./assets/detail-card.css" />
   <link rel="stylesheet" href="./assets/radar-hud.css" />
+  <link rel="stylesheet" href="./assets/calm-card.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
@@ -3611,6 +3612,7 @@
   <script src="./assets/unified-zoom.js"></script>
   <script src="./assets/detail-card.js"></script>
   <script src="./assets/radar-hud.js"></script>
+  <script src="./assets/calm-card.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
   <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
@@ -4974,17 +4976,18 @@
       const ASTRO_PROFILES = {
         Sun: {
           distLy: 0.0000158, spectralClass: "G2V", starTypeVi: "Sao Lùn Vàng", starTypeEn: "Yellow Dwarf", typeColor: "#FFD98E",
-          tempK: "5,772 K", massRad: "1.0 M☉ • 1.0 R☉", coreVi: "73% Hydro • 25% Heli (tổng hợp hạt nhân H→He)", coreEn: "73% H • 25% He (Core H→He fusion)",
+          tempK: "5,772 K", massRad: "1.0 M☉ • 1.0 R☉", coreVi: "Lõi hiện tại ~34% hydro, ~64% heli (bề mặt ~73% hydro, ~25% heli)", coreEn: "Present core ~34% hydrogen, ~64% helium (surface ~73% H, ~25% He)",
           ageYears: 4.6e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
           shutdownVi: "~5.4 tỷ năm nữa (phình thành Khổng lồ Đỏ rồi tàn thành Lùn Trắng)", shutdownEn: "In ~5.4 Billion yrs (Red Giant then White Dwarf)",
           fateVi: "Phình to thành Khổng lồ Đỏ (~+5 tỷ năm), sau đó thành Sao Lùn Trắng", fateEn: "Expands to Red Giant (~+5 Gyr), then White Dwarf",
           discoveredYear: "Thời tiền sử", discovererVi: "Nhân loại cổ đại", discovererEn: "Prehistoric humanity",
           pmRA: 0, pmDec: 0, past4Gyr: "protostar", future4Gyr: "red_giant",
           satellites: [
-            { name: "Trái Đất & 8 Hành tinh", kindVi: "Hệ hành tinh", kindEn: "Planets", dist: "0.39 – 30 AU" },
-            { name: "Vành đai Kuiper & Oort", kindVi: "Băng thiên hà", kindEn: "Icy Belts", dist: "30 – 50,000 AU" },
+            { name: "8 hành tinh", nameEn: "8 planets", kindVi: "Hệ hành tinh quay quanh", kindEn: "Orbiting planets", dist: "0,39–30 AU" },
+            { name: "Vành đai Kuiper", nameEn: "Kuiper Belt", kindVi: "Vật thể băng (ngoài Sao Hải Vương)", kindEn: "Icy bodies (beyond Neptune)", dist: "30–50 AU" },
+            { name: "Đám mây Oort", nameEn: "Oort Cloud", kindVi: "Vật thể băng (giả thuyết)", kindEn: "Icy bodies (hypothesized)", dist: "2.000–100.000 AU" },
           ],
-          bestSeasonVi: "Quanh năm (chỉ quan sát qua kính lọc Mặt Trời chuẩn)", bestSeasonEn: "Year-round (solar filter ONLY)",
+          bestSeasonVi: "Quanh năm (chỉ quan sát qua kính lọc Mặt Trời đạt chuẩn ISO 12312-2)", bestSeasonEn: "Year-round (ISO 12312-2 solar filter only)",
         },
         Earth: {
           distLy: 0, spectralClass: "Hành tinh Đất đá", starTypeVi: "Hành tinh Xanh (Sự sống)", starTypeEn: "Living Terrestrial World", typeColor: "#4DA8FF",
@@ -5036,7 +5039,7 @@
           dayOrbitVi: "Ngày 243d (quay ngược) • Năm 224.7d", dayOrbitEn: "Day 243d (retrograde) • Year 224.7d",
           atmosphereVi: "96.5% CO₂ áp suất 92 bar (gấp 92× Trái Đất) + mây axit sunfuric", atmosphereEn: "96.5% CO₂ at 92 bar crushing pressure + H₂SO₄ clouds",
           habitableScore: 0.14, lifeNoteVi: "Bề mặt 464°C nóng chảy chì; tuy nhiên tầng mây cao 50–60 km có nhiệt độ 20–30°C từng được giả thuyết chứa vi sinh vật.", lifeNoteEn: "Surface 464°C melts lead, though temperate 50 km cloud decks remain an astrobiology curiosity.",
-          coreVi: "Lõi sắt-niken • Khí quyển 96% CO₂ hiệu ứng nhà kính cực hạn", coreEn: "Fe-Ni core • Super-greenhouse CO₂ atmosphere",
+          coreVi: "Lõi sắt-niken • Khí quyển 96,5% CO₂ hiệu ứng nhà kính cực hạn", coreEn: "Fe-Ni core • Super-greenhouse 96.5% CO₂ atmosphere",
           ageYears: 4.5e9, totalLifeYears: 10e9, remainingYears: 5.4e9,
           shutdownVi: "~5.0 tỷ năm nữa (bị Mặt Trời Khổng lồ Đỏ nuốt chửng)", shutdownEn: "In ~5.0 Billion yrs (engulfed by Red Giant Sun)",
           fateVi: "Bị Mặt Trời phình to nuốt chửng sau ~5 tỷ năm", fateEn: "Engulfed during Sun's Red Giant phase",
@@ -5068,7 +5071,7 @@
           dayOrbitVi: "Ngày 9h 55m (nhanh nhất) • Năm 11.86 năm", dayOrbitEn: "Day 9h 55m • Year 11.86 yrs",
           atmosphereVi: "89.8% H₂ • 10.2% He với dải mây amoniac & Đại Hồng Ban bão lớn gấp Trái Đất", atmosphereEn: "89.8% H₂ • 10.2% He ammonia bands & Great Red Spot",
           habitableScore: 0.45, lifeNoteVi: "Bản thân Sao Mộc là khí khổng lồ không thể sống, nhưng vệ tinh EUROPA chứa đại dương nước lỏng ngầm dồi dào sự sống tiềm năng!", lifeNoteEn: "Gas giant uninhabitable, yet moon EUROPA hides a warm global subsurface ocean of huge astrobiology interest.",
-          coreVi: "90% Hydro • 10% Heli • Hydro kim loại lỏng tạo từ trường cực mạnh", coreEn: "90% H • 10% He • Metallic Hydrogen dynamo",
+          coreVi: "Lõi loãng đá–băng; bên ngoài là hydro kim loại lỏng (khí quyển ~90% hydro, ~10% heli)", coreEn: "Fuzzy rock–ice core beneath metallic hydrogen (atmosphere ~90% H, ~10% He)",
           ageYears: 4.5e9, totalLifeYears: 15e9, remainingYears: 10e9,
           shutdownVi: "~10 tỷ năm+ (tồn tại qua pha Khổng lồ Đỏ, băng Europa có thể tan thành biển mở!)", shutdownEn: "In ~10 Billion+ yrs (survives Red Giant Sun, cools over eons)",
           fateVi: "Tồn tại qua giai đoạn Khổng lồ Đỏ, nguội dần quanh Mặt Trời Lùn Trắng", fateEn: "Survives Sun's Red Giant phase orbiting White Dwarf",
@@ -5088,7 +5091,7 @@
           dayOrbitVi: "Ngày 10h 33m • Năm 29.45 năm", dayOrbitEn: "Day 10h 33m • Year 29.45 yrs",
           atmosphereVi: "96.3% H₂ • 3.25% He • Cơn bão lục giác cực Bắc kỳ bí", atmosphereEn: "96.3% H₂ • 3.25% He • North polar hexagonal jet stream",
           habitableScore: 0.48, lifeNoteVi: "Vệ tinh ENCELADUS (phun mạch nước ấm chứa hữu cơ) & TITAN (hồ metan lỏng) là mục tiêu săn sự sống hàng đầu!", lifeNoteEn: "Moons ENCELADUS (warm hydrothermal plumes) & TITAN (prebiotic chemistry) are top astrobiology targets!",
-          coreVi: "96% Hydro • 3% Heli • Hệ vành đai 99% băng nước tinh khiết", coreEn: "96% H • 3% He • Pure water-ice ring system",
+          coreVi: "Lõi đá–băng hòa trộn; bao quanh bởi lớp hydro kim loại (khí quyển ~96% hydro, ~3% heli)", coreEn: "Diffuse rock–ice core beneath metallic hydrogen (atmosphere ~96% H, ~3% He)",
           ageYears: 4.5e9, totalLifeYears: 15e9, remainingYears: 10e9,
           shutdownVi: "Vành đai tan biến sau ~100–300 triệu năm; hành tinh nguội dần sau ~10 tỷ năm", shutdownEn: "Rings dissolve in ~100–300 Myr; planet cools in ~10 Billion+ yrs",
           fateVi: "Vành đai băng sẽ rơi dần hết trong ~100–300 triệu năm tới", fateEn: "Ring rain depletes rings in 100–300 Myr",
@@ -5192,8 +5195,8 @@
         },
         Betelgeuse: {
           distLy: 548, spectralClass: "M1-M2 Ia-ab", starTypeVi: "Siêu Khổng Lồ Đỏ", starTypeEn: "Red Supergiant", typeColor: "#FF7852",
-          tempK: "3,600 K", massRad: "16.5 M☉ • ~764 R☉", coreVi: "Cấu trúc 'củ hành' nhiều lớp: H → He → C → Ne → O → sắp chạm ngưỡng lõi Sắt", coreEn: "Layered Carbon-Oxygen-Neon shell nearing Iron core",
-          ageYears: 8.5e6, totalLifeYears: 8.6e6, remainingYears: 100000, fateVi: "🔥 Sắp nổ Siêu Tân Tinh (Supernova) trong ~100.000 năm tới — sáng ngang Trăng rằm!", fateEn: "🔥 Imminent Core-Collapse Supernova (~100k yr) leaving a Neutron Star!",
+          tempK: "3,600 K", massRad: "16.5 M☉ • ~764 R☉", coreVi: "Nhiều khả năng đang đốt heli tại lõi (còn giai đoạn siêu khổng lồ đỏ)", coreEn: "Likely undergoing core helium burning in the red supergiant stage",
+          ageYears: 8.5e6, totalLifeYears: 8.6e6, remainingYears: 100000, fateVi: "Có thể nổ siêu tân tinh trong ~100.000 năm tới, để lại sao neutron", fateEn: "Expected core-collapse supernova within ~100,000 yr, leaving a neutron star",
           discoveredYear: "Thời cổ đại", discovererVi: "Ghi chép từ Claudius Ptolemy (Thế kỷ 2 SCN)", discovererEn: "Cataloged by Ptolemy (2nd century AD)",
           pmRA: 27.5, pmDec: 11.3, past4Gyr: "unborn", future4Gyr: "supernova_remnant", satellites: [],
           bestSeasonVi: "Tháng 11 – Tháng 3 (vai chòm Lạp Hộ rực rỡ mắt thường)", bestSeasonEn: "November – March (naked eye)",
@@ -7506,6 +7509,20 @@
         return `1c: ${atC} • Voyager: ${vStr}`;
       }
 
+      function formatCalmRemaining(yrs, lang) {
+        const isEn = lang === "en";
+        if (!Number.isFinite(yrs) || yrs <= 0) return "";
+        if (yrs >= 1e9) {
+          const v = (yrs / 1e9).toFixed(1).replace(/\.0$/, "");
+          return isEn ? `about ${v} billion years left` : `còn khoảng ${v.replace(".", ",")} tỷ năm`;
+        }
+        if (yrs >= 1e6) {
+          const v = (yrs / 1e6).toFixed(1).replace(/\.0$/, "");
+          return isEn ? `about ${v} million years left` : `còn khoảng ${v.replace(".", ",")} triệu năm`;
+        }
+        const n = Math.round(yrs).toLocaleString(isEn ? "en-US" : "vi-VN");
+        return isEn ? `about ${n} years left` : `còn khoảng ${n} năm`;
+      }
       function formatLifecycleCountdown(remainingYears, lang) { return numbersFor(formatLifecycleCountdownRaw(remainingYears, lang), lang); }
       function formatLifecycleCountdownRaw(remainingYears, lang) {
         const isEn = lang === "en";
@@ -7567,9 +7584,13 @@
         const winDate = new Date(baseDate.getTime() + winOff * 60000);
         const timeStr = fmtObsHM(winDate);
         const dir = azimuthToCompassLabel(winHor.az, state.lang);
-        const tonightTxt = winHor.alt < 2
-          ? (isEn ? "Low/Below horizon tonight from this GPS" : "Quá thấp / dưới chân trời đêm nay tại GPS này")
-          : (isEn ? `~${timeStr} • ${dir} (ALT +${Math.round(winHor.alt)}°)` : `~${timeStr} • Hướng ${dir} (Cao +${Math.round(winHor.alt)}°)`);
+        const tonightTxt = obj.id === "Sun"
+          ? (winHor.alt < 2
+            ? (isEn ? "Below the horizon from this location" : "Dưới chân trời tại vị trí này")
+            : (isEn ? `Highest at ${timeStr} (${dir}, ${Math.round(winHor.alt)}° high)` : `Cao nhất lúc ${timeStr} (${dir}, cao ${Math.round(winHor.alt)}°)`))
+          : (winHor.alt < 2
+            ? (isEn ? "Low/Below horizon tonight from this GPS" : "Quá thấp / dưới chân trời đêm nay tại GPS này")
+            : (isEn ? `~${timeStr} • ${dir} (ALT +${Math.round(winHor.alt)}°)` : `~${timeStr} • Hướng ${dir} (Cao +${Math.round(winHor.alt)}°)`));
 
         const mag = obj.mag != null ? obj.mag : 4;
         let equip, spots;
@@ -7579,8 +7600,10 @@
           return `${l.map((x) => (isEn ? x.en : x.vi)).join(", ")} (${formatKm(l[0].distKm, state.lang)})`;
         };
         if (obj.id === "Sun") {
-          equip = isEn ? "Certified ISO 12312-2 Solar Filter REQUIRED" : "Bắt buộc Kính lọc Mặt Trời chuẩn ISO";
-          spots = isEn ? "Open eastern/western horizon" : "Sân thượng thoáng hướng Đông/Tây";
+          equip = isEn
+            ? "Never look directly at the Sun. Use certified ISO 12312-2 solar glasses; binoculars and telescopes require front-mounted solar filters."
+            : "Không nhìn trực tiếp vào Mặt Trời. Chỉ dùng kính lọc Mặt Trời đạt chuẩn ISO 12312-2; ống nhòm và kính thiên văn cần bộ lọc gắn phía trước.";
+          spots = isEn ? "Open eastern/western horizon" : "Nơi thoáng hướng Đông/Tây";
         } else if (mag <= 2.5) {
           equip = isEn ? "Naked Eye (visible from city, Bortle ≤7)" : "Mắt thường (thấy ngay từ thành phố, Bortle ≤7)";
           spots = (isEn ? "City rooftop, " : "Sân thượng thoáng, ") + nearSpots(7, isEn ? "Ba Vì, Hồ Trị An, Tà Năng" : "Hồ Trị An, Ba Vì, Mũi Né");
@@ -12649,6 +12672,7 @@
       }
       function closeDetailSheet(why) {
         const d = $("detail-sheet"); if (!d || d.classList.contains("hidden")) return;
+        if (why === "esc" && window.SkyCalmCard && window.SkyCalmCard.handleBackOrEsc()) return;
         const thud = $("target-hud");
         const mine = SPOT.on && SPOT.obj && d.dataset.objId === SPOT.obj.id && d.dataset.objType === SPOT.obj.type;
         if (storyCur && (storyCur.src === "detail" || !storyCur.src)) storyStop("close");
@@ -12767,7 +12791,7 @@
             .replace(/Thời cổ đại|Cổ đại/g, "Antiquity")
             .replace(/Năm\s+/g, "")
             .replace(/\bTCN\b/g, "BCE").replace(/\bSCN\b/g, "AD")
-            .replace(/Trái Đất & 8 Hành tinh/g, "Earth & 8 Planets")
+            .replace(/Trái Đất & 8 Hành tinh/g, "8 planets")
             .replace(/Vành đai Kuiper & Oort/g, "Kuiper Belt & Oort Cloud")
             .replace(/Mặt Trăng \(Moon\)/g, "Moon")
             .replace(/Tàu quỹ đạo/g, "Orbiters")
@@ -12953,7 +12977,7 @@
             bar.style.backgroundColor = pct > 85 ? "#E05A47" : (pct > 60 ? "#FFD98E" : "#DFBC72");
           }
           setTxt("det-shutdown-est", real ? (isEn ? (ap.shutdownEn || ap.fateEn || "--") : (ap.shutdownVi || ap.fateVi || "--")) : DASH);
-          setTxt("det-life-countdown", real ? `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}` : DASH);
+          setTxt("det-life-countdown", real ? formatCalmRemaining(ap.remainingYears, state.lang) : DASH);
           setTxt("det-life-fate", real ? (isEn ? ap.fateEn : ap.fateVi) : DASH);
 
           const satCard = $("det-sat-card");
@@ -13096,6 +13120,11 @@
           det.dataset.objType = obj.type;
           state.detailTargetObj = obj;
           syncDetailSoundUI(obj);
+          if (window.SkyCalmCard && window.SkyCalmCard.render) {
+            const _distTxt = fmtDistDisplay((isEn && obj.distEn) || obj.dist, state.lang) || formatDistance(distLy, state.lang);
+            const _rem = real && ap && ap.remainingYears ? formatCalmRemaining(ap.remainingYears, state.lang) : "";
+            window.SkyCalmCard.render(obj, { lang: state.lang, ap, hor, distTxt: _distTxt, bestInfo, qd, calmRemaining: _rem });
+          }
           const playingSame = !!(storyP && storyP.state !== "idle" && storyCur && storyCur.key === obj.id);
           const snap = (opts && opts.snap) || (playingSame ? "peek" : (wasOpen && SD && SD.snap !== "closed" ? SD.eff() : "full"));
           if (SD) { if (!wasOpen) SD.returnFocus = document.activeElement; SD.body.scrollTop = 0; SD.open(snap); }
@@ -13112,7 +13141,7 @@
         const exo = MASTER_EXOPLANETS.find((x) => x.id === id);
         const ap = exo ? getAstroProfile(Object.assign({}, exo, { type: "exoplanet" })) : ASTRO_PROFILES[id];   // no real profile: the sheet shows a dash, nothing to tick
         if (ap && ap.remainingYears) {
-          setTxt("det-life-countdown", `⏳ T-Minus: ${formatLifecycleCountdown(ap.remainingYears, state.lang)}`);
+          setTxt("det-life-countdown", formatCalmRemaining(ap.remainingYears, state.lang));
         }
       }
 

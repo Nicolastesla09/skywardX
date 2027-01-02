@@ -212,8 +212,8 @@
       titleEn: "Coronal Plasma Rain & Solar Super-Flares",
       windVi: "Gió Mặt Trời 1,5–2,8 tr km/h",
       windEn: "Solar wind 450–800 km/s",
-      precipVi: "Cơn mưa plasma hàng chục triệu độ rơi dọc đường sức từ",
-      precipEn: "Magnetic loops raining glowing coronal plasma",
+      precipVi: "Plasma nguội dần (vài chục nghìn K) rơi trở lại dọc đường sức từ",
+      precipEn: "Cooled plasma (tens of thousands K) raining back along magnetic loops",
       tempShort: "5.772 K bề mặt",
       tags: ["aurora_flare", "iron_rain", "super_storm"],
       summaryVi: "Những cung từ trường khổng lồ phun trào tia lửa X và trút các thác mưa plasma nóng sáng ngược về bề mặt quang cầu.",
@@ -447,6 +447,7 @@
   }
 
   function getSimilarPlanets(bodyId, limit) {
+    if (bodyId === "Sun") return []; // Star has no comparable planetary weather
     const src = PLANET_WEATHER_DB[bodyId];
     if (!src) return [];
     const maxItems = limit || 4;

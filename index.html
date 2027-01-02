@@ -7498,9 +7498,17 @@
         }
         // Voyager 1 ~ 17 km/s => ~17,635 years per light-year
         const voyagerYrs = ly * 17635;
+        const voyagerHours = voyagerYrs * 365.25 * 24;
         let vStr;
-        if (voyagerYrs < 1) vStr = `${Math.max(1, Math.round(voyagerYrs * 365))} ${isEn ? "days" : "ngày"}`;
-        else if (voyagerYrs >= 1e9) vStr = `${(voyagerYrs / 1e9).toFixed(1).replace(/\.0$/, "")} ${isEn ? "billion yr" : "tỷ năm"}`;
+        if (voyagerHours < 1) {
+          vStr = `${Math.max(1, Math.round(voyagerHours * 60))} ${isEn ? "min" : "phút"}`;
+        } else if (voyagerHours < 24) {
+          const hrs = Math.max(1, Math.round(voyagerHours));
+          vStr = `${hrs} ${isEn ? (hrs === 1 ? "hour" : "hours") : "giờ"}`;
+        } else if (voyagerYrs < 1) {
+          const days = Math.max(1, Math.round(voyagerYrs * 365.25));
+          vStr = `${days} ${isEn ? (days === 1 ? "day" : "days") : "ngày"}`;
+        } else if (voyagerYrs >= 1e9) vStr = `${(voyagerYrs / 1e9).toFixed(1).replace(/\.0$/, "")} ${isEn ? "billion yr" : "tỷ năm"}`;
         else if (voyagerYrs >= 1e6) vStr = `${(voyagerYrs / 1e6).toFixed(1).replace(/\.0$/, "")} ${isEn ? "million yr" : "triệu năm"}`;
         else vStr = `${Math.round(voyagerYrs).toLocaleString("en-US")} ${isEn ? "yr" : "năm"}`;
         return `1c: ${atC} • Voyager: ${vStr}`;
@@ -10101,6 +10109,8 @@
       };
       function typeMeta(tp, item) {
         const isEn = state.lang === "en";
+        if (item && (item.id === "Sun" || item.kind === "sun")) return { icon: "☀️", label: isEn ? "STAR" : "SAO", cls: "text-gold bg-gold/15" };
+        if (tp === "moon" || (item && (item.id === "Moon" || item.kind === "moon" || item.isMoon))) return { icon: "☾", label: isEn ? "MOON" : "VỆ TINH", cls: "text-ivory bg-elevated" };
         const rk = item && (item.regKind || (item.dwarf ? "dwarf" : (item.nearby ? "nm" : "")));
         if (rk && REG_KIND_META[rk]) { const m = REG_KIND_META[rk]; return { icon: m[0], label: isEn ? m[2] : m[1], cls: "text-ivory bg-elevated" }; }
         switch (tp) {
@@ -12714,12 +12724,14 @@
         const real = !!(ASTRO_PROFILES[obj.id] || obj.type === "exoplanet" || obj.shutdownVi);
         const DASH = "—";
 
-        setTxt("det-badge", tm.label);
         const tpPill = $("det-type-pill");
-        if (tpPill && ap) {
-          tpPill.textContent = isEn ? ap.starTypeEn : ap.starTypeVi;
-          tpPill.style.color = ap.typeColor || "#DFBC72";
-          tpPill.style.borderColor = ap.typeColor || "rgba(223,188,114,0.4)";
+        const specificType = ap ? (isEn ? ap.starTypeEn : ap.starTypeVi) : "";
+        setTxt("det-badge", specificType || tm.label);
+        if (tpPill) {
+          tpPill.textContent = specificType || tm.label;
+          tpPill.style.color = (ap && ap.typeColor) || "#DFBC72";
+          tpPill.style.borderColor = (ap && ap.typeColor) || "rgba(223,188,114,0.4)";
+          tpPill.hidden = true;   // SKY-270: keep ONE accurate type label in #det-badge, drop duplicate pill
         }
 
         if (window.SkyDsoGallery) window.SkyDsoGallery.detail(obj);   // SKY-131
@@ -13078,7 +13090,9 @@
           setHtml("det-cat-list", rows.join(""));
           setTxt("det-cat-credit", obj.catCredit ? obj.catCredit[isEn ? "en" : "vi"] : t(isDso ? "catCreditDso" : "catCreditStar"));
           const pill = $("det-type-pill");
-          if (pill) pill.textContent = isDso ? (isEn ? obj.subEn : obj.subVi) : (isEn ? "Star" : "Sao");
+          const catTypeTxt = isDso ? (isEn ? obj.subEn : obj.subVi) : (isEn ? "Star" : "Sao");
+          if (pill) { pill.textContent = catTypeTxt; pill.hidden = true; }
+          if (catTypeTxt) setTxt("det-badge", catTypeTxt);
           setTxt("det-dist", distTxt);
           const hasD = Number.isFinite(obj.distLy) && obj.distLy > 0;
           setTxt("det-lookback", hasD ? formatLookbackTime(obj.distLy, lang) : "—");

@@ -889,6 +889,7 @@
   <link rel="stylesheet" href="./assets/unified-zoom.css" />
   <link rel="stylesheet" href="./assets/detail-card.css" />
   <link rel="stylesheet" href="./assets/radar-hud.css" />
+  <link rel="stylesheet" href="./assets/search-pick.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
@@ -2193,7 +2194,7 @@
                     <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
                   </svg>
                   <input id="search-input" type="text" autocomplete="off"
-                    placeholder="Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ..."
+                    placeholder="Tìm M31, M42, Sao Thổ..."
                     class="w-full bg-transparent text-sm text-ivory placeholder:text-muted focus:outline-none" />
                   <button id="btn-clear-search" type="button" class="hidden text-xs text-muted hover:text-ivory px-1">✕</button>
                 </div>
@@ -3611,6 +3612,7 @@
   <script src="./assets/unified-zoom.js"></script>
   <script src="./assets/detail-card.js"></script>
   <script src="./assets/radar-hud.js"></script>
+  <script src="./assets/search-pick.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
   <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
@@ -3714,7 +3716,7 @@
           searchPlaceholder: "Tìm Andromeda, M31, Diêm Vương, Laniakea, chòm sao…",
           searchBadge: "TÌM",
           fsSearch: "Tìm",
-          searchInputPlaceholder: "Gõ Andromeda, M31, M42, Tiên Nữ, Sao Thổ...",
+          searchInputPlaceholder: "Tìm M31, M42, Sao Thổ...",
           close: "Đóng",
           btnTime: "Giờ",
           btnTools: "Công cụ",
@@ -3918,7 +3920,7 @@
           orbZoneLow: "Quỹ đạo thấp",
           orbZoneAtmo: "Tầng khí quyển",
           orbZoneSurface: "Sát bề mặt",
-          orbToastEnter: "Đang quỹ đạo quanh:",
+          orbToastEnter: "Đang theo dõi:",
           orbHint: "Kéo để xoay • Chụm/lăn chuột để phóng to",
           orbFxBtnOn: "🌦 Thời tiết",
           orbFxBtnOff: "🌦 Tắt thời tiết",
@@ -4097,7 +4099,7 @@
           domeCompassAria: "La bàn — chạm để quay về hướng Bắc", domeCmpN: "B", domeCmpE: "Đ", domeCmpS: "N", domeCmpW: "T",
                     contactDesc: "Đề xuất tính năng mới hoặc báo lỗi — mở trang góp ý:",
           fbOpen: "💬 Gửi góp ý / Báo lỗi",
-          searchScopeAll: "Đang tìm trên TOÀN BỘ danh mục",
+          searchScopeAll: "Đang tìm trên toàn bộ danh mục",
           searchAllCat: "Tất cả danh mục",
           searchWeatherHint: "Gợi ý hành tinh thời tiết tương tự",
           visUp: "● Đang trên trời", visDown: "○ Dưới chân trời (tự bật X-Ray)",
@@ -8466,7 +8468,7 @@
       /* SKY-268: Single-point overlay closer & failure-safe wrapper for ALL search pick paths */
       function closeSearchOverlays(opts) {
         const keepDetail = !!(opts && opts.keepDetail);
-        const ids = ["search-drawer", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"];
+        const ids = ["search-drawer", "craft-sheet", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"];
         if (!keepDetail) ids.push("detail-sheet");
         ids.forEach((id) => { const el = $(id); if (el) el.classList.add("hidden"); });
         if (window.SkySearchPick && typeof window.SkySearchPick.onDrawerClosed === "function") {
@@ -8474,6 +8476,7 @@
         }
       }
       function runSearchPick(el, fn, opts) {
+        if (el) { el.classList.add("sp-picking"); setTimeout(() => el.classList.remove("sp-picking"), 140); }
         const clearRowErr = () => { if (el) { const old = el.querySelector(".sp-row-err"); if (old) old.remove(); } };
         const showRowErr = (msg) => {
           if (!el) { showToast(msg); return; }
@@ -8498,6 +8501,10 @@
           const isEn = state.lang === "en";
           showRowErr(isEn ? "This object has no sky position or view in the current mode." : "Vật thể này chưa có vị trí hoặc góc nhìn để mở.");
           return false;
+        }
+        if (window.SkySearchPick && el) {
+          const lbl = (el.querySelector(".sp-row-title") || el).textContent || "";
+          window.SkySearchPick.showLoadingPill(lbl.trim(), state.lang);
         }
         closeSearchOverlays(opts);
         return true;
@@ -10422,9 +10429,12 @@
           }
         }
 
-        setTxt("search-count-label", isEn
-          ? `Found ${fxHits.length} ${t("searchFxCount")} • ${filtered.length} ${t("searchBodyCount")}`
-          : `Tìm thấy ${fxHits.length} ${t("searchFxCount")} • ${filtered.length} ${t("searchBodyCount")}`);
+        const SP = window.SkySearchPick;
+        setTxt("search-count-label", SP
+          ? SP.formatResultCount({ fxCount: fxHits.length, objCount: filtered.length, cat: state.searchCat, query: qNorm, lang: state.lang })
+          : (isEn
+            ? `Found ${fxHits.length} ${t("searchFxCount")} • ${filtered.length} ${t("searchBodyCount")}`
+            : `Tìm thấy ${fxHits.length} ${t("searchFxCount")} • ${filtered.length} ${t("searchBodyCount")}`));
 
         const listEl = $("search-results-list");
         if (!listEl) return;
@@ -10522,32 +10532,35 @@
             + ((ORBIT_IDS.has(item.id) && item.id !== "Earth") || item.id === "NGC7293" ? miniBtn(`data-orbit-id="${item.id}"`, "🪐 3D") : "")
             + (ent && ent.uni && ent.route !== "uni" && ent.kind !== "sun" && ent.kind !== "moon" ? miniBtn(`data-uni-id="${escapeHtml(item.id)}"`, "🌌 " + (isEn ? "Cosmic map" : "Bản đồ vũ trụ")) : "")
             + (ent && ent.route === "uni" && item.hasPos !== false && regNum(ent.ra) ? miniBtn(`data-sky-id="${escapeHtml(item.id)}"`, "🌐 " + (isEn ? "In the sky" : "Trên bầu trời")) : "");
-          const storyBtn = storyCanTellCat(item) ? `<button type="button" data-story-id="${escapeHtml(item.id)}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[12px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(storyBtnAria(item, isEn))}">🔊${storyDurLabel(item)}</button>` : "";
+          const storyBtn = storyCanTellCat(item) ? `<button type="button" data-story-id="${escapeHtml(item.id)}" data-story-type="${item.type}" class="story-btn mt-1 px-2 py-0.5 rounded-md bg-gold/15 border border-gold/45 text-[12px] font-mono text-gold hover:bg-gold/25 transition" aria-label="${escapeHtml(storyBtnAria(item, isEn))}"><svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.5l7.5 4.5-7.5 4.5z"/></svg><span>${isEn ? "Listen" : "Nghe"}${storyDurLabel(item) ? " · " + storyDurLabel(item).trim() : ""}</span></button>` : "";
           const rt1 = item.craftOnly ? (item.type === "observatory" ? "🔭" : "🛰") : isHomeWorld ? "0 ly" : noPos ? "🌌" : `${wAlt()} ${hor.alt >= 0 ? "+" : ""}${Math.round(hor.alt)}°`;
           const rt2 = item.craftOnly ? (isEn ? "CARD" : "THẺ") : isHomeWorld ? "LAT/LON" : noPos ? (isEn ? "MAP" : "BẢN ĐỒ") : `${wAz()} ${Math.round(hor.az)}°`;
           const idShow = HYG.tags.has(item.id) ? HYG.tags.get(item.id) : /^HYG[_\d]/.test(item.id) ? (item.hip ? "HIP " + item.hip : "") : item.id.replace(/_/g, " ").replace(/^NM:/, "").replace(/^G:/, "").replace(/^U:/, "");   // an internal HYG row id is not a name: show the HIP number or nothing
+          const thumbUrl = SP ? SP.dsoThumbUrl(item) : "";
+          const thumbHtml = thumbUrl
+            ? `<img class="sp-thumb" src="${thumbUrl}" alt="" loading="lazy" decoding="async" />`
+            : `<div class="w-11 h-11 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] flex items-center justify-center text-base shrink-0">${w ? w.icon : tm.icon}</div>`;
+          const statusLine = SP
+            ? SP.formatRowStatus({ isHomeWorld, noPos, alt: hor.alt, lang: state.lang })
+            : "";
           return `
             <div data-pick-id="${escapeHtml(item.id)}" data-pick-type="${item.type}" role="button" tabindex="0"
               class="w-full p-3 rounded-xl bg-surface border border-[rgba(244,240,232,0.1)] hover:border-gold transition text-left flex items-center justify-between gap-2.5 cursor-pointer">
               <div class="flex items-start gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-obsidian border border-[rgba(244,240,232,0.1)] flex items-center justify-center text-base shrink-0">
-                  ${w ? w.icon : tm.icon}
-                </div>
+                ${thumbHtml}
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold ${tm.cls}">${tm.label}</span>
                     ${item.esi && !item.extremeWeather ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-jade/20 text-jade border border-jade/40">ESI ${item.esi.toFixed(2)}</span>` : ""}
                     ${idShow || item.ngc ? `<span class="text-[12px] font-mono text-muted">${escapeHtml(idShow)}${item.ngc ? (idShow ? " / " : "") + escapeHtml(item.ngc) : ""}</span>` : ""}
                   </div>
-                  <p class="text-xs font-bold text-ivory truncate mt-0.5">${escapeHtml(primaryName)}</p>
-                  ${secondaryName ? `<p class="text-[12px] text-muted truncate">${escapeHtml(secondaryName)}</p>` : ""}
+                  <p class="sp-row-title truncate mt-0.5">${escapeHtml(primaryName)}</p>
+                  ${secondaryName ? `<p class="sp-row-sub truncate">${escapeHtml(secondaryName)}</p>` : ""}
                   ${weatherLine}
-                  <div class="mt-0.5 truncate">${visBadge}</div>
+                  ${statusLine ? `<p class="sp-row-status ${isUp || isHomeWorld ? "is-up" : "is-down"} truncate mt-0.5">${escapeHtml(statusLine)}</p>` : `<div class="mt-0.5 truncate">${visBadge}</div>`}
                 </div>
               </div>
-              <div class="shrink-0 text-right font-mono flex flex-col items-end">
-                <p class="text-[12px] font-semibold ${isUp ? "text-jade" : "text-muted"}">${rt1}</p>
-                <p class="text-[12px] text-muted">${rt2}</p>
+              <div class="shrink-0 text-right font-mono flex flex-col items-end gap-1">
                 ${storyBtn}${simBtn}${extraBtns}
               </div>
             </div>
@@ -25527,16 +25540,18 @@
         // Search Drawer
         const openSearch = () => {
           const drawer = $("search-drawer");
+          const cs = $("craft-sheet"); if (cs) cs.classList.add("hidden");
           if (drawer) drawer.classList.remove("hidden");
           renderSearchChips();
           renderSearchResults();
+          if (window.SkySearchPick) window.SkySearchPick.restoreScroll();
           const inp = $("search-input");
           if (inp) setTimeout(() => inp.focus(), 40);
         };
         bindSearchSelects();
         on("btn-open-search", "click", openSearch);
         on("btn-fs-search", "click", openSearch);
-        on("btn-close-search", "click", () => { const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
+        on("btn-close-search", "click", () => { if (window.SkySearchPick) window.SkySearchPick.saveScroll(); const d = $("search-drawer"); if (d) d.classList.add("hidden"); });
         /* SKY-134: voice commands call the same functions as the buttons */
         voiceCtl = window.SkyVoiceControl.init({
           state, openSearch, switchTab, setSkyMode, setImmersive, setLanguage, showToast, goLiveTime, toggleTimelapse,

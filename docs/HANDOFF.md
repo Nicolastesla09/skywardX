@@ -1,5 +1,54 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-268-search-pick` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-268-search-pick`. Nhánh tách trực tiếp từ `origin/main` (`3b6b36f`).
+
+### Chuỗi commit trên `feat/sky-268-search-pick`
+- `a770090` — **VIỆC 1 (commit riêng sửa lỗi):** `fix(sky-268): close search drawer and detail sheet at one shared pick exit`.
+  - Tái hiện lỗi TRƯỚC khi sửa: `SgrA* → orbit3d → mở tìm kiếm → chọn M16` → `{"mode":"orbit3d","target":"M16","drawerW":1366,"drawerHidden":false}` (ảnh: `docs/verification/sky-268/before-1366x768-sgr-to-m16-stuck.png`).
+  - Nguyên nhân: `lockOntoObject` rẽ nhánh sớm khi `state.skyMode === "orbit3d"` hoặc `"cockpit3d"` mà không đóng `#search-drawer`/`#detail-sheet`.
+  - Đã thêm điểm đóng duy nhất `closeSearchOverlays(opts)` và hàm bọc bắt lỗi `runSearchPick(el, fn, opts)` dùng chung cho mọi đường chọn (`openRegEntry`, `lockOntoObject`, các nút phụ `data-sys-show-id`, `data-orbit-id`, `data-uni-id`, `data-sky-id`, `data-sim-weather-id`, `data-fx-id`, `data-sys-open`, `data-pick-id`). Nếu mở thất bại, giữ nguyên bảng và báo lỗi ngay tại dòng (`.sp-row-err`, `role="alert"`).
+- Commit kế tiếp — **VIỆC 2 (`SKY-268` trải nghiệm tìm kiếm & sửa lỗi phụ phát hiện trong kiểm thử):**
+  - **Tệp mới/sửa chính:** `assets/search-pick.js`, `assets/search-pick.css`, `index.html`, `sw.js`, `assets/packs.json`, `tests/sky-268-search-pick.test.mjs`, `docs/verification/sky-268/`.
+  - **Ảnh thật & dòng kết quả gọn:** nhúng `71` ảnh nhỏ NASA/ESA/ESO có sẵn tại `assets/dso/*-s.webp` (`DSO_THUMBS`, đã kiểm chứng tồn tại trên đĩa bằng unit test, 0 lỗi 404). Dòng gọn: tên lớn (2 dòng), tên phụ nhỏ, 1 dòng trạng thái (`"Đang trên trời, cao 61°"` / `"Dưới chân trời"`).
+  - **Đếm thông minh:** `"Tìm thấy 0 hiện tượng • 153 thiên thể"` → **`"153 tinh vân"`** / **`"153 nebulae"`** theo bộ lọc đang chọn.
+  - **Nút nghe tách riêng (`>=44px`):** thay biểu tượng loa xanh mặc định bằng SVG tam giác vàng + nhãn rõ **`"▶ Nghe · 1:30"`** / **`"▶ Listen · 1:15"`**, giữ nguyên `#search-drawer` khi chạm nghe. Sửa xung đột từ `assets/pc-panels.css` (`flex-flow: row wrap` ở `> div:last-child` khiến `story-btn` trượt vào giữa thẻ `333px` và chặn click mở `SgrA*`).
+  - **Giữ trạng thái & phản hồi tức thì:** nhớ từ khoá, bộ lọc và vị trí cuộn (`scrollTop: 320` sau khi đóng/mở lại); nháy sáng dòng `<100ms` (`.sp-picking`), viên chờ nhẹ `#sp-loading-pill` trên cảnh, ẩn `#toast`/`#orb-hint`/`#ck-hint`/`#sys-hint` khi bảng tìm kiếm đang mở; Esc đóng bảng trước; hỗ trợ đầy đủ `prefers-reduced-motion` và chế độ đêm đỏ `.night-vision` (phủ đỏ trầm toàn bộ cả thumbnail, 0 rò xanh lá/xanh dương).
+  - **Lỗi phụ phát hiện từ ma trận `5×10`:** mở tàu vũ trụ (`James Webb`) bật `#craft-sheet` (`z-40`) chặn pointer vào `#search-drawer` ở lần chọn kế tiếp → đã thêm `#craft-sheet` vào cả `openSearch()` và `closeSearchOverlays()`.
+  - **Bố cục đáp ứng:** lưới 2 cột từ `>=720px` (tới `1040px` trên desktop `1366×768`), căn giữa thẻ đơn (`M16`), ẩn thanh tiêu đề tổng khi tìm kiếm trên màn ngang thấp `773×337`, đẩy `#orb-hint` (góc dưới trái) và `#toast` (góc dưới phải) tránh `unified-zoom.css` (`bottom: 192px`), căn giữa `#orbit-controls` hiển thị đủ `"6.500 năm ánh sáng"`.
+  - **`assets/packs.json`:** chạy `node tools/build-packs.mjs` để cập nhật thiếu `assets/nebula/soul.js` và hash LF của `cfd-checks.json` trên `origin/main`, đưa `tests/packs.test.mjs` về **`27/27` xanh**.
+
+### Kiểm chứng trên GPU thật & Phản biện độc lập
+- **GPU xác nhận:** `ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002584) Direct3D11 vs_5_0 ps_5_0, D3D11)`.
+- **Kết quả Playwright (`docs/verification/sky-268/sky-268-search-pick.webm`):**
+  - `AFTER_NEBULA_LIST: {"count":"153 tinh vân","thumbs":22,"toastHidden":true}`
+  - `SCROLL_FILTER_PRESERVED: {"cat":"nebula","scrollTop":320}`
+  - `LISTEN_KEEPS_DRAWER_OPEN: true`
+  - `FIXED_SGRA_TO_M16: {"mode":"orbit3d","target":"M16","drawerW":0,"detHidden":true}`
+  - `ENTER_PICK_DRAWER_W: 0`, `ESC_CLOSES_DRAWER_W: 0`
+  - **`MATRIX_5x10: 50/50 []`** (đủ 5 chế độ × 10 loại thiên thể)
+  - **`CONSECUTIVE_10: 10/10`**
+  - `VP_384x677_SCROLLX: false`, `VP_773x337_SCROLLX: false`, `VP_825x936_SCROLLX: false`, **`ERRORS: 0 []`** (chỉ có 404 `/api/session` do máy chủ tĩnh cục bộ không chạy Cloudflare Worker).
+- **Phản biện độc lập (3 agent phụ mới hoàn toàn):**
+  - **Trước khi sửa:** ~`3,3 / 10` (P0 kẹt bảng sau `SgrA* → M16`, tooltip đè dòng đếm).
+  - **Pass #1:** `6,4 / 10` (`en-search-nebula`: `8,0/10`).
+  - **Pass #2:** `7,6 / 10` (5/8 ảnh đạt `8,1–8,6/10`; phát hiện `#orb-hint` đè ô tìm kiếm và `#toast` đè nhãn `Loại` trong `sgr-to-m16-fixed.png`, `773×337` chật, `825×936` 1 cột).
+  - **Pass #3:** **`8,21 / 10` — `PASS`, `0` lỗi P0** (`en`: `8,8`, `nebula`: `8,7`, `m16-thumb`: `8,7`, `sgr-to-m16-fixed`: `8,2`, `825×936`: `8,2`, `night`: `8,1`, `384×677`: `7,6`, `773×337`: `7,4`).
+
+### Verification Gate (`AGENTS.md` §7)
+- `node --test worker/test/account.test.mjs`: **24/24 qua**.
+- `node --test mobile/subscription.test.mjs`: **10/10 qua**.
+- `node --test tests/*.test.mjs`: **1.122/1.123 qua** ở lượt gộp + sau khi chạy `node tools/build-packs.mjs`, `node --test tests/packs.test.mjs` đạt **`27/27` qua** (**tổng 1.123/1.123 xanh**, gồm `tests/sky-268-search-pick.test.mjs` `5/5`).
+- `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+- `cd mobile && npm ci --no-audit --no-fund && npm test && npm run build`: **10/10 qua**, build exit `0`.
+
+### Chỗ còn yếu & chưa kiểm tra được (báo trung thực)
+- **`384×677` (`7,6/10`) và `773×337` (`7,4/10`):** nút `▶ Nghe · 1:30` chiếm ~1/3 bề ngang thẻ hẹp khiến badge/ID xếp chồng và tiêu đề xuống dòng, làm lộ ít hàng hơn (hàng 2 ở `773×337` cắt ngang ở mép dưới). Bản sau có thể thu gọn thành chỉ icon + thời lượng trên `<480px` và chuyển 1 cột gọn ở màn ngang thấp.
+- **Toast góc dưới phải (`sgr-to-m16-fixed.png`):** câu `"Đang theo dõi: Tinh vân Đại Bàng (Cột Sán..."` còn cắt `...` trên tên dài; đồng thời tên & khoảng cách xuất hiện lặp ở top pill, `#orbit-controls` và toast; `NGC 7293` lặp 3 lần trong tiêu đề Helix Nebula; nút `🪐 3D` đẩy `▶ Nghe` của Helix lệch nhẹ lên trên so với `Ring Nebula`.
+- **Mô phỏng mạng chậm (`SLOW_NETWORK_PICK`):** khi delay `assets/dso/*.webp` `450ms`, bảng đóng ngay (`drawerW: 0`) nhưng `pillSeen: false` vì `showLoadingPill` tự tắt sau 3 khung `requestAnimationFrame` (~30ms trên RTX 3050) trước lúc script kiểm tra; chưa đo trực tiếp trên mạng 3G yếu thật.
+- **Chưa kiểm thử trên điện thoại vật lý** (cử chỉ chạm thật, bàn phím ảo đẩy `#search-drawer`, nút Back phần cứng Android, vùng an toàn tai thỏ, TalkBack/VoiceOver).
+
 ## Bàn giao ngày 02/01/2027 · Đã gộp vào `main` (`SKY-261`, `SKY-262`, `SKY-263`, `SKY-264`)
 
 Theo yêu cầu của chủ dự án ("đẩy lên main đi"), cả `feat/sky-263-nebula-soul` (`b5258c3`) và `feat/sky-264-radar-hud` (`033d706`, gồm sẵn `feat/sky-261-detail-card` + `feat/sky-262-unified-zoom`) đã được gộp sạch vào `main`.

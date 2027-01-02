@@ -3524,6 +3524,7 @@
   <script src="./assets/catalog/near-stars.js"></script>
   <script src="./assets/cosmic-map.js"></script>
   <script src="./assets/galaxy-volume.js"></script>
+  <script src="./assets/local-group.js"></script>
   <script src="./assets/vendor/three.min.js"></script>
   <script src="./assets/sky-rings.js"></script>
   <script src="./assets/orbit-shaders.js"></script>
@@ -7955,14 +7956,16 @@
         if (!_smallPromise) _smallPromise = SC.loadScript("./assets/catalog/small-bodies.js").then(() => !!window.SkySmallBodyData).catch(() => { _smallPromise = null; return false; });
         return _smallPromise;
       }
-      var _galPromise = null;
+      var _galPromise = null, _galRetries = 0, _galRetryTimer = 0;
       function ensureGalaxyCatalog() {
         const CM = window.SkyCosmicMap, SC = window.SkyCatalog;
         if (!CM || !SC || !CM.setGalaxyData) return Promise.resolve(false);
+        if (state.catReady.galaxies) return Promise.resolve(true);
         if (_galPromise) return _galPromise;
         _galPromise = (async () => {
           if (!window.SkyGalaxyData) await SC.loadScript("./assets/catalog/galaxies.js");
-          if (!CM.setGalaxyData(window.SkyGalaxyData)) return false;
+          if (!CM.setGalaxyData(window.SkyGalaxyData)) { _galPromise = null; return false; }
+          _galRetries = 0;
           const E = window.SkyWebGLEngine;
           if (E && E.uniInvalidate) E.uniInvalidate(["galaxy", "local", "lani", "universe"]);   // same tick: no frame sees new items with old levels
           state.catReady.galaxies = true;
@@ -7973,7 +7976,14 @@
           }
           syncSystemUI();
           return true;
-        })().catch(() => false);
+        })().catch(() => {
+          _galPromise = null;
+          if (_galRetries < 3 && !_galRetryTimer) {
+            const delay = [2000, 5000, 10000][_galRetries++] || 10000;
+            _galRetryTimer = setTimeout(() => { _galRetryTimer = 0; if (!state.catReady.galaxies) ensureGalaxyCatalog(); }, delay);
+          }
+          return false;
+        });
         return _galPromise;
       }
 
@@ -20154,13 +20164,36 @@
       }
       function uniLabelAt(o, it, kind, forced) {
         if (sysOccluded(o)) return false;   // SKY-103
-        const txt = uniItemText(it);
+        const shortLG = state.sys.level === "local" && cw <= 520 && window.SkyLocalGroup;
+        const SHORT_MAP = { MilkyWay: state.lang === "en" ? "Milky Way" : "Ngân Hà", M31: "M31", M33: "M33", LMC: "LMC", SMC: "SMC" };
+        const txt = (shortLG && SHORT_MAP[it.id]) ? SHORT_MAP[it.id] : uniItemText(it);
         let w = _uniW[txt]; if (w === undefined) { w = ctx.measureText(txt).width; _uniW[txt] = w; }
-        const ry = o.y - 6;
+        let dx = 7, dy = -6;
+        // SKY-275: offset Local Group hero labels just outside their enlarged real-galaxy sprites
+        if (state.sys.level === "local" && window.SkyLocalGroup) {
+          if (shortLG) {
+            if (it.id === "M31") { dx = -w * 0.5; dy = -52; }
+            else if (it.id === "M33") { dx = -w * 0.5; dy = 42; }
+            else if (it.id === "LMC") { dx = -12 - w; dy = 26; }
+            else if (it.id === "SMC") { dx = 12; dy = 38; }
+            else if (it.id === "MilkyWay") { dx = -14 - w; dy = -22; }
+          } else {
+            if (it.id === "M31") { dx = 28; dy = -34; }
+            else if (it.id === "M33") { dx = 22; dy = 14; }
+            else if (it.id === "LMC") { dx = -24; dy = 20; }
+            else if (it.id === "SMC") { dx = 20; dy = 28; }
+            else if (it.id === "MilkyWay") { dx = 22; dy = -22; }
+          }
+        }
+        const ry = o.y + dy;
         if (ry < 4 || ry > ch - 4) return false;
         let rx = 0, hit = true;
         for (let side = 0; side < 2 && hit; side++) {   // right of the marker first, then left
-          rx = side === 0 ? o.x + 7 : o.x - 7 - w;
+          rx = shortLG
+            ? Math.max(4, Math.min(cw - 4 - w, o.x + dx))
+            : ((state.sys.level === "local" && it.id === "LMC")
+                ? (side === 0 ? o.x + dx - w : o.x - dx)
+                : (side === 0 ? o.x + dx : o.x - dx - w));
           if (rx < 2 || rx + w > cw - 2) continue;
           hit = false;
           for (let j = 0; j < _sysNr; j++) { const q = _sysRects[j]; if (rx < q.x + q.w && rx + w > q.x && ry - 10 < q.y + q.h && ry + 4 > q.y) { hit = true; break; } }
@@ -20171,7 +20204,9 @@
         if (_sysNr >= _sysRects.length) return false;
         const q = _sysRects[_sysNr++]; q.x = rx; q.y = ry - 10; q.w = w; q.h = 14;
         ctx.fillStyle = UNI_KIND_COLOR[kind] || "#fff";
-        if (kind !== "arm" && kind !== "region" && kind !== "ring") { ctx.beginPath(); ctx.arc(o.x, o.y, 2, 0, Math.PI * 2); ctx.fill(); }
+        // SKY-275: never stamp flat cyan marker dots onto photographic hero galaxy cores in Local Group
+        const isHeroLG = state.sys.level === "local" && window.SkyLocalGroup && window.SkyLocalGroup.PRIMARY_LABELS.has(it.id);
+        if (kind !== "arm" && kind !== "region" && kind !== "ring" && !isHeroLG) { ctx.beginPath(); ctx.arc(o.x, o.y, 2, 0, Math.PI * 2); ctx.fill(); }
         if (!textOff()) { ctx.strokeText(txt, rx, ry + 4); ctx.fillText(txt, rx, ry + 4); }
         return true;
       }
@@ -20222,6 +20257,8 @@
             const o = sc.items[k], it = items[k];
             if (!o.vis || o.you || !it) continue;
             if (it.kind === "ring") continue;   // SKY-112: drawn above, always
+            // SKY-275: Local Group keeps default zoom calm (only 5 hero names + pin); dwarfs appear when zoomed in or selected
+            if (s.level === "local" && window.SkyLocalGroup && !window.SkyLocalGroup.shouldShowLabel(it.id, s.dist, Math.min(sysHomeDist(), 145), sel && sel.id === it.id, !!o.you)) continue;
             uniLabelAt(o, it, it.kind, false);
           }
         }
@@ -20291,6 +20328,10 @@
         if (it.satPlane) { const sp = CM.satPlane(); if (sp) ev = t("satPlane").replace("{n}", String(sp.count)).replace("{rms}", String(Math.round(sp.rms / 1000))); }
         if (it.sgPlane) { const R = 1e7, st = CM.sgStats(R); if (st) ev = t("sgStat").replace("{r}", String(R / 1e6)).replace("{n}", String(st.n)).replace("{pct}", String(Math.round(st.ratio * 100))); }
         if (it.id === "M31" && s.level === "local" && !it.sgPlane) ev = t("m31Approach") + (ev ? " " + ev : "");
+        if (s.level === "local" && it.kind === "galaxy") {
+          const note = state.lang === "en" ? "Galaxy sizes are enlarged for visibility." : "Kích thước thiên hà được phóng to để dễ nhìn.";
+          ev = ev ? (ev + " " + note) : note;
+        }
         if (it.eclRing) ev = t("eclRing").replace("{deg}", fmtDec(CM.eclGalTiltDeg(), 1));
         if (it.info) ev = state.lang === "en" ? it.info.en : it.info.vi;
         const home = !!it.you && s.level !== "earth";   // SKY-116

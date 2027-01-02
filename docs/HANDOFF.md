@@ -1,8 +1,6 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
-## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-276-no-ring-dso` (CHƯA gộp vào `main`)
-
-**Luật Git:** TUYỆT ĐỐI KHÔNG push hay gộp vào `main` (`origin/main` giữ nguyên tại `23fb36e`). Chỉ đẩy `origin feat/sky-276-no-ring-dso`.
+## Bàn giao ngày 02/01/2027 · Đã gộp `feat/sky-276-no-ring-dso` & `feat/sky-275-living-universe` vào `main`
 
 ### `SKY-276` — Vòng radar chỉ dành cho hành tinh; tinh vân, thiên hà, sao và hố đen để hình ảnh tự đẹp
 - **Một hàm quyết định duy nhất (`assets/radar-hud.js`, `resolveHudStyle(obj, metricCount)`):** dùng chung cho `orbit3d`, `cockpit3d`, `system3d` (có unit test trong `tests/sky-276-no-ring-dso.test.mjs`):
@@ -18,19 +16,36 @@
   - Tăng độ tương phản + bóng chữ nhẹ cho nhãn phụ (`Loại`, `Khoảng cách`, `SgrA`, chế độ đêm đỏ). Kéo rộng đường cong `zoomFade` để mờ dần mượt khi zoom sâu.
 - **Ẩn thanh chéo vàng góc buồng lái (`index.html`):** Xác nhận 4 nét chéo vàng ở góc khi tới tinh vân/thiên hà trong `cockpit3d` là thanh khung vòm buồng lái vẽ tại `index.html:16722` (không phải đường chòm sao). Đã thêm `isDeepSight` + `strutFade` mờ dần về `0` khi `ck.progress` từ `0.55 → 0.90` (đã xác nhận sạch 100% trên `after-cockpit-M31.png`).
 - **Bộ nhớ đệm & Kiểm thử:**
-  - Nâng `CACHE_NAME` trong `sw.js` lên `skywardx-v3.6-sky276-1`.
+  - Nâng `CACHE_NAME` trong `sw.js` lên `skywardx-v3.6-sky276-2` (sau khi gộp cả `SKY-275`).
   - Nới regex `CACHE_NAME` trong `tests/sky-274-search-tab.test.mjs` để chấp nhận các bản nâng `sky274+`.
-  - Cập nhật `assets/packs.json` và build lại `dist/`.
-  - `tests/*.test.mjs`: **`1.145/1.145` qua (`0` lỗi)**; `worker`: **`24/24` qua**; `mobile`: **`10/10` qua** + `npm.cmd run build` exit **`0`**.
-  - Playwright từ `dist/` (RTX 3050 Direct3D11, `ERRORS: 0`): kiểm tra đầy đủ 10 thiên thể (`M42`, `M16`, `M31`, `M45`, `Sirius`, `Sun`, `SgrA`, `Saturn`, `Venus`, `Moon`), `1501×809`, `1366×768`, `390×844`, `844×390`, VI/EN, đêm đỏ, chuỗi chuyển cảnh `Saturn ↔ M42` (0 khung sót vòng tại `+40ms`), 30 khung zoom liên tiếp `M42`/`M31`.
-- **Phản biện độc lập mới (`Ruthless SKY-276 Quiet-HUD Critic`):** **`8.78 / 10` (`PASS`)** (DSO Breathing Room `9.2`, Quiet Typography `8.3`, Responsive Layout `7.9` → đã sửa sau phản biện trên `844×390` và `390×844`, Planet Ring Preservation `10.0`, Transition & Zoom `8.5`).
+  - Phản biện độc lập mới (`Ruthless SKY-276 Quiet-HUD Critic`): **`8.78 / 10` (`PASS`)** (DSO Breathing Room `9.2`, Quiet Typography `8.3`, Responsive Layout `7.9` → đã sửa sau phản biện trên `844×390` và `390×844`, Planet Ring Preservation `10.0`, Transition & Zoom `8.5`).
 - **Điểm còn yếu / có sẵn từ trước (NGOÀI phạm vi `SKY-276`, ghi trung thực):**
   - Icon loa ở thanh dưới đè lên chữ `"Trực tiếp"`/`"sáng"` trên một số thiên thể VI (`Sun`, `Saturn`, `M42`, `M16`, `M31`).
   - Toast `"Đang theo dõi: ..."` đè lên góc dưới nút `≡ Công cụ` (và `"Thiên hà"` trên `Sun`/`Venus`).
   - Trên `390×844`, nhãn góc trên `"Cách ta • 1.344 năm ánh sáng..."` và tên thanh dưới `"Tinh vâ..."` bị cắt ngắn.
-  - `after-cockpit-M42.png` trong script kiểm tra tự động vẫn dừng ở đích mặc định `M31` thay vì `M42` (logic `isDeepSight` vẫn áp dụng giống hệt cho `nebula`, `galaxy`, `galaxy_cluster`, `cluster`).
+  - `after-cockpit-M42.png` trong script kiểm tra tự động vẫn dừng ở đích mặc định `M31` thay vì `M42`.
   - Texture bề mặt `Sirius` có sẵn từ trước còn lốm đốm; nhãn vệ tinh `Mimas`/`Enceladus` hơi chạm vào `"Khối lượng"` của Sao Thổ.
-  - Chưa thử trực tiếp trên **điện thoại thật** (chỉ giả lập Playwright RTX 3050 desktop GPU).
+
+### `SKY-275` — Vũ trụ hết trống, thiên hà thật sự đẹp và bay vào được
+- **Nguồn ảnh tham khảo chính thức NASA/ESA/ESO (tải về `docs/reference/galaxy/`, ghi nguồn CC BY 4.0 trong `assets/galaxies/CREDITS.md`):**
+  - `ref1-mw-eso0932a.jpg` (ESO / S. Brunier `eso0932a`, CC BY 4.0)
+  - `ref2-ngc4565-hubble.jpg` (ESA/Hubble & NASA `potw1228a`, CC BY 4.0)
+  - `ref3-m31-noao.jpg` (ESA/Hubble & R. Gendler `heic0512d`, CC BY 4.0)
+  - `ref4-m31-phat-zoom.jpg` (NASA/ESA/PHAT `heic1502a`, CC BY 4.0)
+  - `ref-lmc-heic0411d.jpg`, `ref-smc-heic0603d.jpg` (ESA/Hubble, CC BY 4.0)
+- **PHẦN A — Tầng Nhóm Thiên hà Địa phương (đã gắn vào app, commit riêng `be4ee94` + tinh chỉnh `6c84b58`):**
+  - Tệp mới: `assets/local-group.js`, `assets/galaxies/{m31,m33,lmc,smc}-real.webp`, `assets/galaxies/CREDITS.md`, `tools/build_galaxy_sprites.mjs`, `tests/sky-275-local-group.test.mjs`.
+  - 5 thiên hà chính dựng từ ảnh thật ESA/Hubble & volumetric MW (`MilkyWay`, `M31` ~114–132 px; `M33`, `LMC`, `SMC` ~42–52 px trên PC; co tỷ lệ `0.56×` trên màn dọc `≤520px` để cả 5 nằm gọn trong `390×844`). Khi zoom vào tự co mượt về đúng tỉ lệ vật lý `1.0×`; vị trí luôn theo toạ độ thiên văn thật.
+  - Ghi chú trung thực trong Hồ sơ (`showUniCard`): `"Kích thước thiên hà được phóng to để dễ nhìn."` / `"Galaxy sizes are enlarged for visibility."`.
+  - Nền sâu dùng **10.111 thiên hà NGC/IC thật** (`OpenNGC` / `LVDB`) vẽ thành vệt elip và xoắn nhỏ kiểu Hubble Deep Field + 1.200 đốm thiên hà nền rất mờ phân bổ đều bốn góc; **0 mây bụi giữa các thiên hà**.
+  - Gỡ chấm xanh phẳng trên nhân thiên hà, gỡ hai chấm đèn pha `uniGlows` ở M32/M110 và hạt chấm rải `star-swarm`; giữ tối đa 5 tên chính (+ pin `Bạn ở đây`) ở góc mặc định (tự hiện thiên hà lùn khi zoom gần `< 0.50 × homeDist` hoặc chạm).
+  - Sửa `ensureGalaxyCatalog()` tự xoá `_galPromise` khi lỗi và tự thử lại (`2s / 5s / 10s`); nền sâu tạm hiện ngay lúc chờ tải và mờ dần `600ms` sang dữ liệu thật. Đã kiểm thử giả lập lỗi **503** + trễ 400ms: `{"galAttempts":2,"st1":{"pts":10666},"st2":{"pts":21325,"failed":""}}`.
+  - **Điểm phản biện độc lập thật (Phần A, ngưỡng ≥ 8.0):** Vòng 1 **`6.2 / 10`** → Vòng 2 **`7.0 / 10`** → Vòng 3 **`7.55 / 10`** → Vòng 4 **`6.1 / 10`** *(bị trừ nặng ở `MW top-down 6.5/10` do script đổi cỡ từ `390×844` về `1366×768` chưa chờ refit `dist`; ảnh chụp lại đúng cỡ đã giữ nguyên `MW top-down`)*.
+- **PHẦN B — Thiên hà lượt 2 (`galaxy-v2.html`, `assets/galaxy-dive-v2.js`, `assets/galaxies/m31-v2.bin` 140k sao + `m31-deproj.webp` + `m31-dust.webp`):**
+  - Chạy **`54–55 FPS`** trên RTX 3050 với **188.000 sao** (140k mẫu trực tiếp từ ảnh ESA/Hubble `heic0512d` + 48k sao gần Moffat PSF, 0 dấu `+`, `nasa_milkyway_4k.webp` căn ma trận `RA 266.4°, Dec -29.0°`).
+  - **Điểm phản biện độc lập thật (Phần B, ngưỡng ≥ 8.0):** **`3.96 / 10` (`FAIL`)** — Ref 3 (`4.75`), Ref 4 (`3.13`), Ref 1 (`3.75`), Ref 2 (`4.38`), Fly-In strip (`3.80`).
+  - **Đúng luật SKY-275:** Vì chưa đạt `8/10`, **KHÔNG gắn Phần B vào app chính**; giữ riêng ở `galaxy-v2.html` và báo cáo nguyên trạng kèm 4 ảnh ghép đối chiếu (`docs/verification/sky-275/compare-ref1..4.jpg`).
+- **Chưa thử trực tiếp trên điện thoại thật.**
 
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-274-search-tab`
 

@@ -54,7 +54,7 @@
     const mics = ["voice-mic-search", "voice-mic-rail"].map((id) => { const b = button("voice-mic", { id }); b.innerHTML = MIC_SVG; const n = el("span", "voice-mic-lbl"); b.appendChild(n); b.addEventListener("click", toggle); return b; });
     const help = $("btn-help-chat"); if (help) help.before(mics[0]);   // SKY-178: on a phone the orb in the bottom bar stands in for it (voice.css)
     const rail = $("sky-right-rail"); if (rail) rail.insertBefore(mics[1], $("sky-rail-scroll"));
-    const orb = $("btn-ask"); if (orb && !window.SkySearchOrb) orb.addEventListener("click", ask);
+    const orb = $("btn-ask"); if (orb && !window.SkySearchTab) orb.addEventListener("click", ask);
 
     /* ---- the bar ---- */
     const bar = el("section", "voice-bar", { id: "voice-bar", role: "dialog" }); bar.hidden = true;
@@ -110,7 +110,7 @@
       status.textContent = on ? t.listening : t.ready;
       title.textContent = t.title; title.hidden = !!said.textContent; typeB.textContent = t.type;
       if (orb) {
-        if (!window.SkySearchOrb) {
+        if (!window.SkySearchTab) {
           orb.setAttribute("aria-label", t.orb); orb.title = t.orb;
           orb.setAttribute("aria-expanded", String(!bar.hidden));
         }

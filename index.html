@@ -213,8 +213,8 @@
     /* SKY-053: help chat */
     .help-open-btn { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(120, 170, 255, 0.12); border: 1px solid rgba(140, 180, 255, 0.45); color: #CFE0FF; font: 700 12px "JetBrains Mono", monospace; white-space: nowrap; }
     .help-open-btn:hover { background: rgba(120, 170, 255, 0.22); }
-    /* SKY-271: 5-tab pill nav + centred 56px search orb (Bầu Trời · Vũ Trụ · Tử Vi · Orb · Thông Báo · Tôi) */
-    #app-bottom-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 68px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 2px; width: min(560px, calc(100% - 12px)); margin: 6px auto calc(6px + env(safe-area-inset-bottom, 0px)); padding: 4px 6px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+    /* SKY-274: clean 6-tab pill nav (Bầu Trời · Vũ Trụ · Tử Vi · Tìm · Thông Báo · Tôi), flat hairline icon */
+    #app-bottom-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; gap: 2px; width: min(560px, calc(100% - 12px)); margin: 6px auto calc(6px + env(safe-area-inset-bottom, 0px)); padding: 4px 5px; border-radius: 999px; background: rgba(20, 22, 30, 0.96); border: 1px solid rgba(244, 240, 232, 0.10); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
     #app-bottom-nav .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; padding: 4px 2px; border-radius: 999px; color: #A7A9B4; font: 600 11px "Be Vietnam Pro", Inter, system-ui, sans-serif; transition: background .15s, color .15s; position: relative; min-width: 0; }
     #app-bottom-nav .nav-btn:hover { color: #F4F0E8; }
     #app-bottom-nav .nav-btn[aria-current="page"] { background: var(--sel-bg, rgba(223, 188, 114, 0.16)); color: var(--sel, #DFBC72); }   /* SKY-077: colour picked in Settings */
@@ -268,7 +268,7 @@
     #btn-help-chat { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
     @media (max-width: 420px) { #btn-help-chat { padding: 0; border-radius: 999px; } #btn-help-chat-lbl { display: none; } }
     @media (max-width: 360px) { #app-bottom-nav { width: calc(100% - 10px); padding: 4px 3px; gap: 1px; } #app-bottom-nav .nav-btn { font-size: 11px; } }
-    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 68px minmax(0, 1fr) minmax(0, 1fr); gap: 4px; } }
+    @media (min-width: 1024px) { #app-bottom-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; } }
     /* SKY-068: ✨ Thêm panel */
     .chip-more { position: absolute; left: 10px; right: 10px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; border-radius: 16px; background: rgba(10, 10, 16, 0.9); border: 1px solid rgba(244, 240, 232, 0.16); backdrop-filter: blur(10px); }
     .chip-more[hidden] { display: none; }
@@ -894,8 +894,8 @@
   <link rel="stylesheet" href="./assets/search-pick.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
-  <link rel="stylesheet" href="./assets/assistant-orb.css" />
-  <script src="./assets/search-orb.js"></script>
+  <link rel="stylesheet" href="./assets/search-tab.css" />
+  <script src="./assets/search-tab.js"></script>
   <link rel="stylesheet" href="./assets/spin-control.css" />
   <link rel="stylesheet" href="./assets/dso.css" />
   <link rel="stylesheet" href="./assets/pc-panels.css" />
@@ -1583,8 +1583,8 @@
 
             <!-- Zoom Rocker & Reset Controls (collapsed by default — SKY-202) -->
             <div id="sky-zoom-rocker" class="rk-collapsed absolute bottom-14 right-2.5 flex flex-col glass-hud rounded-xl overflow-hidden z-20 transition-all duration-200">
-              <button id="btn-rocker-toggle" type="button" class="rk-toggle" aria-expanded="false" aria-controls="sky-rocker-items" aria-label="Công cụ bầu trời" title="Công cụ bầu trời">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M11 8.5v5M8.5 11h5M20 20l-4.2-4.2"/></svg>
+              <button id="btn-rocker-toggle" type="button" class="rk-toggle" aria-expanded="false" aria-controls="sky-rocker-items" aria-label="Phóng to / Thu nhỏ" title="Phóng to / Thu nhỏ">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v10M7 10h10M7 19h10"/></svg>
               </button>
               <div id="sky-rocker-items" class="rk-items">
                 <!-- SKY-196: launch the unified orbital starship & space jump mode -->
@@ -3471,8 +3471,14 @@
           </svg>
           <span id="nav-lbl-eastern">Tử Vi</span>
         </button>
-        <!-- SKY-271: restored glowing assistant orb (ef719d6 SKY-178), tap = search, hold 400ms = voice -->
-        <button id="btn-ask" type="button" class="nav-ask" aria-haspopup="dialog" aria-expanded="false" aria-controls="search-drawer" aria-label="Tìm kiếm. Nhấn giữ để nói" title="Tìm kiếm. Nhấn giữ để nói"><span class="orb" aria-hidden="true"><i class="orb-b orb-b1"></i><i class="orb-b orb-b2"></i><i class="orb-b orb-b3"></i><i class="orb-b orb-b4"></i><i class="orb-b orb-b5"></i><i class="orb-gloss"></i></span></button>
+        <!-- SKY-274: flat hairline Search ("Tìm" / "Search") tab — zero orb, zero glow -->
+        <button id="btn-ask" type="button" class="nav-btn nav-search-tab" aria-haspopup="dialog" aria-expanded="false" aria-controls="search-drawer" aria-label="Tìm kiếm thiên thể" title="Tìm kiếm thiên thể (/)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <span id="nav-lbl-search">Tìm</span>
+        </button>
         <button data-tab="news" type="button" aria-label="Thông báo" class="nav-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/>
@@ -8510,7 +8516,7 @@
         const ids = ["search-drawer", "craft-sheet", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"];
         if (!keepDetail) ids.push("detail-sheet");
         ids.forEach((id) => { const el = $(id); if (el) el.classList.add("hidden"); });
-        if (window.SkySearchOrb && window.SkySearchOrb.onPicked) window.SkySearchOrb.onPicked();
+        if (window.SkySearchTab && window.SkySearchTab.onPicked) window.SkySearchTab.onPicked();
         if (window.SkySearchPick && typeof window.SkySearchPick.onDrawerClosed === "function") {
           window.SkySearchPick.onDrawerClosed();
         }
@@ -8588,8 +8594,8 @@
           }
         }
         if (ok) {
-          if (window.SkySearchOrb && window.SkySearchOrb.recordRecent) {
-            window.SkySearchOrb.recordRecent({ id: e.id, label: (state.lang === "en" ? (e.en || e.name) : (e.vi || e.name)) || e.id });
+          if (window.SkySearchTab && window.SkySearchTab.recordRecent) {
+            window.SkySearchTab.recordRecent({ id: e.id, label: (state.lang === "en" ? (e.en || e.name) : (e.vi || e.name)) || e.id });
           }
           closeSearchOverlays({ keepDetail });
         }
@@ -18708,7 +18714,7 @@
       function navSync(tab) {
         const EA = ["via", "tuvi", "profile"];
         const effective = tab === "sky" && state.skyMode === "system3d" ? "universe" : tab;
-        document.querySelectorAll(".nav-btn").forEach((btn) => {
+        document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
           const active = btn.dataset.tab === effective || (btn.dataset.tab === "eastern" && EA.includes(effective));
           btn.setAttribute("aria-current", active ? "page" : "false");
           btn.classList.toggle("text-gold", active);
@@ -24414,7 +24420,7 @@
         if (state.starNavOn || SN.on) { snStop(); return true; }
         if (window.SkyCard && window.SkyCard.isOpen()) { hideHitCard(); return true; }
         if (shown("tonight-drawer")) { const b = $("btn-close-tonight"); if (b) b.click(); else $("tonight-drawer").classList.add("hidden"); return true; }
-        if (shown("search-drawer") && window.SkySearchOrb) { window.SkySearchOrb.close(); return true; }
+        if (shown("search-drawer") && window.SkySearchTab) { window.SkySearchTab.close(); return true; }
         if (shown("detail-sheet")) { closeDetailSheet("esc"); return true; }
         if (shown("craft-sheet")) { closeCraftSheet(true); return true; }
         if (shown("story-lib")) { closeStoryLib("esc"); return true; }
@@ -24560,7 +24566,7 @@
         { const nb = document.querySelector('.nav-btn[data-tab="news"]'); if (nb) nb.setAttribute("aria-label", t("navNews")); }
         if (typeof helpI18n === "function") helpI18n();
         if (voiceCtl) voiceCtl.refresh();
-        if (window.SkySearchOrb && window.SkySearchOrb.refresh) window.SkySearchOrb.refresh();
+        if (window.SkySearchTab && window.SkySearchTab.refresh) window.SkySearchTab.refresh();
         { const zf = $("btn-zoom-fit"); if (zf) { const l = t("zoomFit"); zf.title = l; zf.setAttribute("aria-label", l); } }
         { const rt = $("btn-rocker-toggle"); if (rt) { const l = t("rockerToggle"); rt.title = l; rt.setAttribute("aria-label", l); } }
         if (typeof newsRender === "function" && state.activeTab === "news") newsRender(false);
@@ -25434,7 +25440,7 @@
 
       function bindEvents() {
         bindVerticalCompass();
-        document.querySelectorAll(".nav-btn").forEach((btn) => {
+        document.querySelectorAll(".nav-btn[data-tab]").forEach((btn) => {
           btn.addEventListener("click", () => switchTab(btn.dataset.tab));
         });
 
@@ -25737,8 +25743,8 @@
           openPricing: () => openPricingModal(),
           snapshot: () => snapOpen(),
         });
-        if (window.SkySearchOrb && window.SkySearchOrb.init) {
-          window.SkySearchOrb.init({
+        if (window.SkySearchTab && window.SkySearchTab.init) {
+          window.SkySearchTab.init({
             getLang: () => state.lang,
             getTab: () => state.activeTab,
             switchTab,

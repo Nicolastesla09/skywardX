@@ -92,9 +92,6 @@ export function includeAsset(srcPath, profile = "core", { isMobile = false } = {
   // Exclude Journey chapters (dinosaurs 66Ma, Green Antarctica, Hollow Earth).
   if (rel === "journey" || rel.startsWith("journey/")) return false;
 
-  // Exclude removed glowing AI assistant orb CSS.
-  if (rel === "assistant-orb.css") return false;
-
   // Exclude surface terrain exploration except jump/sound/tilt/copilot shared with Starflight.
   if (rel.startsWith("explore/")) {
     const sub = rel.slice("explore/".length);

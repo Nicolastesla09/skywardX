@@ -1,4 +1,4 @@
-const CACHE_NAME = "skywardx-v3.6-sky273-1";
+const CACHE_NAME = "skywardx-v3.6-sky274-1";
 const NETWORK_TIMEOUT_MS = 1500;
 /* SKY-239: the large files (assets/packs.json) live in "sky-data-v1", which a new release does not delete. The page
    and this worker use the same store code, so a copy is stale here exactly when it is stale there. */
@@ -192,7 +192,7 @@ const CORE_ASSETS = [
   "./assets/panel-drag.css",
   "./assets/time-transport.css",
   "./assets/voice.css",
-  "./assets/assistant-orb.css",
+  "./assets/search-tab.css",
   "./assets/story-templates.js",
   "./assets/sky-registry.js",
   "./assets/catalog/names-vi.js",
@@ -229,7 +229,7 @@ const CORE_ASSETS = [
   "./assets/calm-card.js",
   "./assets/one-space.css",
   "./assets/one-space.js",
-  "./assets/search-orb.js",
+  "./assets/search-tab.js",
   "./assets/search-pick.css",
   "./assets/search-pick.js",
   "./app/astronomy/dso-morph.js",

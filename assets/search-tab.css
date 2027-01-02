@@ -1,0 +1,211 @@
+/* SKY-274: Flat hairline Search ("Tìm" / "Search") tab in #app-bottom-nav — zero orb, zero glow, zero protrusion.
+   6 equal columns on one clean row at all sizes (desktop & phone), matching sibling tabs pixel-for-pixel. */
+
+#app-bottom-nav {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  align-items: center;
+  gap: 2px !important;
+  width: min(560px, calc(100% - 12px)) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding: 4px 5px !important;
+}
+#app-bottom-nav .nav-btn {
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 2px !important;
+}
+#app-bottom-nav .nav-btn > span:last-child {
+  white-space: nowrap;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+/* Search tab uses identical icon/font/active styling as the 5 sibling tabs */
+#app-bottom-nav #btn-ask.nav-search-tab[aria-expanded="true"] {
+  background: var(--sel-bg, rgba(223, 188, 114, 0.16));
+  color: var(--sel, #DFBC72);
+}
+#app-bottom-nav[data-search-open="1"] .nav-btn[aria-current="page"]:not(#btn-ask) {
+  background: transparent;
+  color: #A7A9B4;
+}
+#app-bottom-nav #btn-ask.nav-search-tab:focus-visible {
+  outline: 2px solid #F4F0E8;
+  outline-offset: 1px;
+}
+
+/* 390px and narrower phones: tighten horizontal padding slightly so all 6 Vietnamese labels fit with zero clipping */
+@media (max-width: 410px) {
+  #app-bottom-nav {
+    width: calc(100% - 8px) !important;
+    padding: 4px 3px !important;
+    gap: 1px !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.88fr) minmax(0, 0.78fr) minmax(0, 0.68fr) minmax(0, 1.24fr) minmax(0, 0.62fr) !important;
+  }
+  #app-bottom-nav .nav-btn { padding: 4px 1px !important; }
+  #app-bottom-nav .nav-btn > span:last-child {
+    font-size: 11px !important;
+    letter-spacing: -0.02em;
+    padding: 0 !important;
+  }
+}
+@media (min-width: 1024px) {
+  .phone-shell #app-bottom-nav {
+    width: min(560px, calc(100% - 20px)) !important;
+    gap: 4px !important;
+  }
+}
+
+/* Hide top search bar completely with ZERO dead gap while keeping legacy IDs callable by code/tests */
+#sky-search-bar-wrap {
+  position: fixed !important;
+  top: 0 !important;
+  left: -9999px !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Zoom rocker "+ / −" toggle replaces the old magnifier so magnifier strictly means Search */
+#btn-rocker-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* In-drawer controls mounted by assets/search-tab.js */
+#search-drawer { z-index: 65 !important; }
+#search-results-list {
+  padding-bottom: 24px !important;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent 100%);
+}
+.voice-bar { margin-bottom: 18px !important; }
+.sd-mic-btn {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 126, 155, 0.55);
+  background: rgba(60, 14, 30, 0.72);
+  color: #FFC2CF;
+  cursor: pointer;
+}
+.sd-mic-btn[aria-pressed="true"] {
+  background: #C9264F;
+  border-color: #FF7E9B;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 126, 155, 0.32);
+}
+.sd-mic-btn:focus-visible,
+.sd-help-row:focus-visible,
+.sd-recent-chip:focus-visible {
+  outline: 2px solid #DFBC72;
+  outline-offset: 2px;
+}
+.sd-help-footer {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgba(244, 240, 232, 0.12);
+  background: #0b0d12;
+  z-index: 2;
+}
+.sd-help-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(140, 180, 255, 0.36);
+  background: rgba(24, 34, 58, 0.65);
+  color: #CFE0FF;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.sd-help-row:hover { border-color: rgba(223, 188, 114, 0.65); color: #F4F0E8; }
+.sd-help-row-left { display: inline-flex; align-items: center; gap: 8px; }
+.sd-voice-note {
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 126, 155, 0.45);
+  background: rgba(60, 14, 30, 0.55);
+  color: #FFE0E7;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.sd-empty-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 6px;
+}
+.sd-empty-box[hidden] { display: none; }
+.sd-empty-lbl {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #A7A9B4;
+  letter-spacing: 0.02em;
+}
+.sd-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sd-recent-chip {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 240, 232, 0.16);
+  background: rgba(24, 28, 40, 0.85);
+  color: #F4F0E8;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sd-recent-chip:hover { border-color: rgba(223, 188, 114, 0.72); color: #FFE3A6; }
+.sd-recent-chip.is-sug { border-color: rgba(223, 188, 114, 0.35); color: #E8D5A5; }
+
+/* Night vision: pure muted red adaptation */
+html.night-vision #app-bottom-nav #btn-ask.nav-search-tab[aria-expanded="true"],
+.phone-shell.night-vision #app-bottom-nav #btn-ask.nav-search-tab[aria-expanded="true"] {
+  background: rgba(140, 24, 18, 0.42);
+  color: #ff9c8a;
+}
+html.night-vision .sd-help-footer, .phone-shell.night-vision .sd-help-footer {
+  background: rgba(18, 3, 3, 0.96);
+  border-top-color: rgba(185, 50, 42, 0.32);
+}
+html.night-vision .sd-help-row, .phone-shell.night-vision .sd-help-row,
+html.night-vision .sd-recent-chip, .phone-shell.night-vision .sd-recent-chip {
+  border-color: rgba(185, 50, 42, 0.45);
+  background: rgba(28, 8, 8, 0.88);
+  color: #E38E85;
+}
+html.night-vision .sd-mic-btn, .phone-shell.night-vision .sd-mic-btn {
+  border-color: rgba(196, 52, 42, 0.62);
+  background: rgba(34, 6, 6, 0.88);
+  color: #ff9c8a;
+}
+
+/* Hide search tab cleanly in full immersive / AR camera / ceiling modes */
+.phone-shell.immersive #app-bottom-nav #btn-ask,
+.phone-shell.ar-full #app-bottom-nav #btn-ask,
+.phone-shell.ceiling-mode #app-bottom-nav #btn-ask {
+  display: none !important;
+}

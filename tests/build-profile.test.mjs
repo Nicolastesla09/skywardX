@@ -33,7 +33,6 @@ test("SKY-195: core profile excludes surface/journey/Nemo/Akasha/orb assets whil
     "assets/journey/route.js",
     "assets/journey/models/ship.skm",
     "assets/journey",
-    "assets/assistant-orb.css",
     "assets/starflight/launch.mjs",
     "assets/starflight/inspection.mjs",
   ]) {

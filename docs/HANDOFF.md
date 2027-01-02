@@ -1,5 +1,34 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-261-detail-card` (CHƯA gộp vào `main`)
+
+**Luật Git:** Không push, không merge vào `main` (`origin/main` giữ nguyên tại `e1e2219`). Chỉ đẩy lên `origin/feat/sky-261-detail-card`.
+
+### `SKY-261` — Làm gọn thẻ hồ sơ thiên thể (`#detail-sheet`)
+- **Tệp mới/sửa chính:** `assets/detail-card.css`, `assets/detail-card.js`, `index.html`, `sw.js`, `tests/sky-261-detail-card.test.mjs`, `docs/verification/sky-261/`.
+- **Nội dung thay đổi:**
+  1. **Đầu thẻ 2 hàng:** Hàng 1 (`.sk-head`) chỉ còn tiêu đề thiên thể (tối đa 2 dòng, hiện đủ, không `"…"`) + nút phóng to (`.pd-expand-btn` từ `SKY-258`) + nút đóng (`#btn-close-detail`). Hàng 2 (`#det-head-actions`) chứa `Du hành`, `Nghe/Dừng`, `Kể chuyện`, mỗi nút cao **`44px`**.
+  2. **Tên & `#det-sub`:** ẩn `#det-sub` khi rỗng, `"--"`, hoặc trùng/nằm trong tiêu đề (`SkyDetailCard.shouldHideSub()`).
+  3. **Gộp 3 ô Cấp sáng / Phương vị / Độ cao** thành 1 dòng gọn không khung (`#det-metrics-line`, giữ nguyên ID `det-mag`, `det-az`, `det-alt`): ví dụ `"Độ sáng 14,6 · Hướng 249° T · Cao -37°"` / `"Mag 14.6 · Az 249° W · Alt -37°"`. Thiếu trường nào thì ẩn luôn trường đó và dấu `·` thừa (không hiện `"--"`). Thêm dòng giải thích tầm nhìn ngắn (`#det-vis-hint`) tính từ số thật (`alt < 0`: `"Đang ở dưới chân trời"`, mắt thường / ống nhòm / kính thiên văn).
+  4. **Ẩn hẳn `#det-sound-card`** cho mọi loại thiên thể (`display: none !important` + luôn giữ class `hidden`), vẫn giữ nguyên phần tử trong DOM vì test đọc `#det-sound-method` và `#det-sound-badge`. Nút `Nghe/Dừng` trên đầu thẻ chạy đầy đủ và đổi trạng thái `aria-pressed` + `.is-playing`.
+  5. **Định dạng thời gian & nhãn:** VI `"Look-back Time:"` → **`"Ánh sáng đi mất:"`**; thời gian dưới ngày viết `"giây"` / `"phút"` / `"giờ"` (`328,7m` → **`"5,5 giờ"`**, `79,4m` → **`"79 phút"`**), giữ nguyên định dạng `ly >= 0.001` để không vỡ test hiện có.
+  6. Hỗ trợ đầy đủ VI/EN, chế độ đêm đỏ `.night-vision`, và kéo/đổi cỡ thẻ `SKY-258` kể cả thu nhỏ `320×240`.
+- **Kiểm tra trên RTX 3050 (`ERRORS: 0`, `trunc=false`, `scrollX=false`, `sndCard=false`, `sndMethodDom=true`, `h=[44,44,44]`):**
+  - 6 thiên thể: `Pluto` (`5,5 giờ`, `Đang ở dưới chân trời` ở `1366×768` / `Cần kính thiên văn` ở `773×337`), `Betelgeuse` (`Mắt thường thấy rõ`), `M31` (`Mắt thường thấy rõ`), `Moon` (`1 giây`), `SgrA` (hố đen, tự ẩn `mag` thiếu → `"Hướng 212° TN · Cao -68°"`), `TRAPPIST_1e` (ngoại hành tinh, `Cần kính thiên văn`).
+  - Kích thước: `384×677`, `773×337`, `1366×768`, và khi thu nhỏ hết cỡ **`320×240`** (trước: `trunc=true`, `scrollX=true`; sau: `trunc=false`, `scrollX=false`).
+  - Nút âm thanh: `"🎧 Nghe" (false)` → `"⏹ Dừng" (true)` → `"🎧 Nghe" (false)`.
+- **Verification Gate (`AGENTS.md` §7):**
+  - Targeted (`worker`, `mobile/subscription`, `sky-261`, `sky-219`, `cosmic-audio-compass`, `panel-drag`, `sky-223`, `what-if`, `sky-255`): **77/77 qua** (`exit 0`).
+  - `node --test tests/*.test.mjs`: **1.108/1.110 qua** (2 lỗi duy nhất là CRLF Windows cục bộ trên `tests/packs.test.mjs`).
+  - `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+  - `cd mobile && npm test && npm run build`: **10/10 qua**, build exit `0`.
+- **Chỗ còn yếu & chưa kiểm tra được:**
+  - `formatTravelTimesRaw` vẫn giữ nguyên chuỗi sẵn có cho `ly >= 0.001` (`"2,54M năm"`, `"44,8B tỷ năm"` lặp chữ `M`/`B` với `tr năm`/`tỷ năm` trên `M31`) vì test hiện có khoá format đó.
+  - Ở thẻ `M31` (DSO có ảnh gallery), khối ảnh `SkyDsoGallery` đẩy dòng thông số xuống dưới phần cuộn đầu tiên trên `1366×768`.
+  - Ở `Pluto` tiếng Việt, tiêu đề vẫn ghép `"Pluto — Sao Diêm Vương"` do `objTitleWithId()` tự nối mã ID tiếng Anh trước tên tiếng Việt.
+  - Trong `after-1366x768-sgr-a.png`, thẻ gợi ý thao tác nổi ở đỉnh khung 3D chồng nhẹ lên dòng tiêu đề của `#detail-sheet`.
+  - Chưa thử trực tiếp trên điện thoại thật.
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-259-camera` (CHƯA gộp vào `main`)
 
 **Luật Git:** Không push, không merge vào `main` (`origin/main` giữ nguyên tại `aec803c`). Chỉ đẩy lên `origin/feat/sky-259-camera`.

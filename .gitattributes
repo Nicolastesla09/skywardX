@@ -1,0 +1,4 @@
+# Keep pack-manifest hashed data and header rules strictly LF on all platforms (prevents Windows CRLF hash drift).
+_headers text eol=lf
+assets/packs.json text eol=lf
+assets/lab/ship/data/*.json text eol=lf

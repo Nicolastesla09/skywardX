@@ -13,22 +13,12 @@
   canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } canvas#view:active { cursor: grabbing; }
   button { font: inherit; color: inherit; background: rgba(7,9,15,.55); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; min-width: 44px; padding: 0 13px; cursor: pointer; touch-action: manipulation; } button:hover { border-color: var(--gold); } button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; } button[aria-pressed="true"], button[aria-current="true"] { background: #3a3120; border-color: var(--gold); color: #ffe6b0; }
   button svg { width: 22px; height: 22px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  #top { position: fixed; top: calc(10px + var(--st)); left: calc(10px + var(--sl)); right: calc(10px + var(--sr)); display: flex; gap: 8px; z-index: 3; pointer-events: none; } #top > * { pointer-events: auto; flex: none; } #tabs { display: flex; gap: 8px; flex: 1 1 0 !important; min-width: 0; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%); padding: 0 12px; } #tabs::-webkit-scrollbar { display: none; } #tabs button { flex: none; white-space: nowrap; }
-  #info { position: fixed; z-index: 2; left: calc(16px + var(--sl)); bottom: calc(16px + var(--sb)); width: min(390px, calc(100% - 32px)); text-shadow: 0 1px 10px #000, 0 0 3px #000; pointer-events: none; } #info h1 { font-size: 22px; line-height: 1.2; margin: 0 0 4px; font-weight: 600; } #info p { margin: 0 0 4px; font-size: 13.5px; } #where { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 13px !important; } #note { font-size: 12px !important; color: #cbd0da; }
-  #infoToggle { display: none; pointer-events: auto; min-height: 36px; min-width: 0; padding: 0 10px; font-size: 12.5px; margin-top: 4px; background: rgba(7,9,15,.68); }
+  #top { position: fixed; top: calc(10px + var(--st)); left: calc(10px + var(--sl)); right: calc(10px + var(--sr)); display: flex; gap: 8px; z-index: 3; pointer-events: none; } #top > * { pointer-events: auto; flex: none; } #tabs { display: flex; gap: 8px; flex: 1 1 0 !important; min-width: 0; overflow-x: auto; scrollbar-width: none; } #tabs::-webkit-scrollbar { display: none; } #tabs button { flex: none; white-space: nowrap; }
+  #info { position: fixed; z-index: 2; left: calc(16px + var(--sl)); bottom: calc(16px + var(--sb)); width: min(430px, calc(100% - 32px)); text-shadow: 0 1px 8px #000, 0 0 2px #000; pointer-events: none; } #info h1 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; font-weight: 600; } #info p { margin: 0 0 6px; } #where { font-weight: 600; font-variant-numeric: tabular-nums; } #note { font-size: 13px; color: #d5d7dd; }
   #fly { position: fixed; z-index: 3; right: calc(14px + var(--sr)); bottom: calc(16px + var(--sb)); display: grid; grid-template-columns: 64px 64px; gap: 10px; } #fly button { height: 64px; padding: 0; display: grid; place-items: center; border-radius: 16px; touch-action: none; } #fly button.on { background: #3a3120; border-color: var(--gold); } #auto { grid-column: 1 / -1; height: 48px !important; font-weight: 600; }
   #load { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #000; text-align: center; padding: 24px; }
   body.clean #info, body.clean #fly, body.clean #top > :not(#eye) { opacity: 0; visibility: hidden; } #info, #fly, #top > * { transition: opacity .25s, visibility .25s; } body.clean #eye { opacity: .5; }
-  @media (orientation: portrait) {
-    #info { bottom: calc(136px + var(--sb)); width: calc(100% - 32px); padding: 8px 12px; border-radius: 12px; background: rgba(5,7,14,.58); backdrop-filter: blur(8px); }
-    #info h1 { font-size: 18px; }
-    #info #text, #info #note { display: none; }
-    #info.open #text, #info.open #note { display: block; }
-    #infoToggle { display: inline-flex; align-items: center; gap: 6px; }
-    #fly { left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); grid-template-columns: 1fr 1fr; }
-    #fly button { height: 52px; }
-    #auto { height: 42px !important; }
-  }
+  @media (orientation: portrait) { #info { bottom: calc(158px + var(--sb)); } #fly { left: calc(16px + var(--sl)); right: calc(16px + var(--sr)); grid-template-columns: 1fr 1fr; } }
   @media (orientation: landscape) and (max-height: 500px) { #info { width: min(370px, 50%); } #info h1 { font-size: 19px; } #info p { font-size: 13.5px; } #note { font-size: 12px !important; } }
   @media (prefers-reduced-motion: reduce) { #info, #fly, #top > * { transition: none; } }
 </style>
@@ -36,14 +26,13 @@
 <body>
 <canvas id="view"></canvas>
 <div id="top"><button id="home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div id="tabs"></div><button id="sound" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg></button><button id="eye" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="lang" type="button">EN</button></div>
-<section id="info"><h1></h1><p id="where"></p><p id="text"></p><p id="note"></p><button id="infoToggle" type="button" aria-expanded="false">Thông tin</button></section>
+<section id="info"><h1></h1><p id="where"></p><p id="text"></p><p id="note"></p></section>
 <div id="fly"><button id="auto" type="button" aria-pressed="true"></button><button id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button id="ahead" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
 <div id="load"><p></p></div>
 <script src="./assets/vendor/three.min.js"></script>
 <script src="./app/core/comfort.js"></script>
 <script src="./assets/films/kit.js"></script>
 <script src="./assets/nebula/list.js"></script>
-<script src="./assets/nebula/volumetric.mjs"></script>
 <script src="./assets/nebula/cloud.js"></script>
 <script src="./assets/nebula/nebula.js"></script>
 </body>

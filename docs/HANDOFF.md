@@ -1,5 +1,37 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-276-no-ring-dso` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push hay gộp vào `main` (`origin/main` giữ nguyên tại `23fb36e`). Chỉ đẩy `origin feat/sky-276-no-ring-dso`.
+
+### `SKY-276` — Vòng radar chỉ dành cho hành tinh; tinh vân, thiên hà, sao và hố đen để hình ảnh tự đẹp
+- **Một hàm quyết định duy nhất (`assets/radar-hud.js`, `resolveHudStyle(obj, metricCount)`):** dùng chung cho `orbit3d`, `cockpit3d`, `system3d` (có unit test trong `tests/sky-276-no-ring-dso.test.mjs`):
+  - `"ring"`: `planet`, `moon`, `exoplanet`, hành tinh lùn (`Pluto`, `Ceres`, `Eris`, `Haumea`, `Makemake`). Giữ nguyên vòng radar `SKY-273` (`Saturn`, `Venus`, `Moon` chấm **`10/10`**).
+  - `"quiet"`: `nebula`, `galaxy`, `galaxy_cluster`, `cluster`, `star` (gồm cả **`Sun`** dù dữ liệu cũ có `type: "planet"`), `blackhole`.
+  - `"none"`: `waypoint`, loại lạ/không phải thiên thể, hoặc không có thông số (`M45`, `Sirius` → ẩn hẳn, không còn vòng rỗng).
+- **Kiểu `"quiet"` (`assets/radar-hud.js`, `assets/radar-hud.css`):**
+  - 0 vòng tròn, 0 vạch chia, 0 chấm neo, 0 đường nối dài, 0 khung hộp, 0 thước đường kính. Tối đa 3 thông số chữ nhỏ xếp cột tĩnh bên vùng trống (`SgrA` đặt bên trái tránh quầng Doppler trắng; điện thoại dọc `<=520px` xếp 1 hàng ngang phía dưới).
+  - Đổi thứ tự dễ hiểu: Tinh vân (`Loại`, `Khoảng cách`, `Bề rộng`); Thiên hà (`Khoảng cách`, `Bề rộng`, `Số sao`). Gọn nhãn: `"Tinh vân phát xạ"` / `"Emission nebula"` (phần `"Vùng H II"` / `"H II region"` chuyển vào chú thích khi chạm).
+  - Xóa `M42`, `M16`, `M31`, `Sun` khỏi `BODY_DIAM_LABELS` và xóa `DSO_RIM_SCALE` trong `assets/sky-webgl.js`.
+  - Dùng khoảng trắng không ngắt `\u00A0` trong `"năm\u00A0ánh\u00A0sáng"` ở chế độ `quiet` (tránh gãy dòng mồ côi `"năm / ánh sáng"` trên `390×844`).
+  - Căn giữa theo chiều dọc cột `quiet` trên màn ngang thấp `844×390` theo toạ độ thực của `#btn-rail-more` và `#orbit-controls` (đo thực tế: `Loại` top `101px`, cách `≡ Công cụ` `17px`; `Bề rộng` bot `249px`, cách dock `26px`; cả 3 nút cao `44px`).
+  - Tăng độ tương phản + bóng chữ nhẹ cho nhãn phụ (`Loại`, `Khoảng cách`, `SgrA`, chế độ đêm đỏ). Kéo rộng đường cong `zoomFade` để mờ dần mượt khi zoom sâu.
+- **Ẩn thanh chéo vàng góc buồng lái (`index.html`):** Xác nhận 4 nét chéo vàng ở góc khi tới tinh vân/thiên hà trong `cockpit3d` là thanh khung vòm buồng lái vẽ tại `index.html:16722` (không phải đường chòm sao). Đã thêm `isDeepSight` + `strutFade` mờ dần về `0` khi `ck.progress` từ `0.55 → 0.90` (đã xác nhận sạch 100% trên `after-cockpit-M31.png`).
+- **Bộ nhớ đệm & Kiểm thử:**
+  - Nâng `CACHE_NAME` trong `sw.js` lên `skywardx-v3.6-sky276-1`.
+  - Nới regex `CACHE_NAME` trong `tests/sky-274-search-tab.test.mjs` để chấp nhận các bản nâng `sky274+`.
+  - Cập nhật `assets/packs.json` và build lại `dist/`.
+  - `tests/*.test.mjs`: **`1.145/1.145` qua (`0` lỗi)**; `worker`: **`24/24` qua**; `mobile`: **`10/10` qua** + `npm.cmd run build` exit **`0`**.
+  - Playwright từ `dist/` (RTX 3050 Direct3D11, `ERRORS: 0`): kiểm tra đầy đủ 10 thiên thể (`M42`, `M16`, `M31`, `M45`, `Sirius`, `Sun`, `SgrA`, `Saturn`, `Venus`, `Moon`), `1501×809`, `1366×768`, `390×844`, `844×390`, VI/EN, đêm đỏ, chuỗi chuyển cảnh `Saturn ↔ M42` (0 khung sót vòng tại `+40ms`), 30 khung zoom liên tiếp `M42`/`M31`.
+- **Phản biện độc lập mới (`Ruthless SKY-276 Quiet-HUD Critic`):** **`8.78 / 10` (`PASS`)** (DSO Breathing Room `9.2`, Quiet Typography `8.3`, Responsive Layout `7.9` → đã sửa sau phản biện trên `844×390` và `390×844`, Planet Ring Preservation `10.0`, Transition & Zoom `8.5`).
+- **Điểm còn yếu / có sẵn từ trước (NGOÀI phạm vi `SKY-276`, ghi trung thực):**
+  - Icon loa ở thanh dưới đè lên chữ `"Trực tiếp"`/`"sáng"` trên một số thiên thể VI (`Sun`, `Saturn`, `M42`, `M16`, `M31`).
+  - Toast `"Đang theo dõi: ..."` đè lên góc dưới nút `≡ Công cụ` (và `"Thiên hà"` trên `Sun`/`Venus`).
+  - Trên `390×844`, nhãn góc trên `"Cách ta • 1.344 năm ánh sáng..."` và tên thanh dưới `"Tinh vâ..."` bị cắt ngắn.
+  - `after-cockpit-M42.png` trong script kiểm tra tự động vẫn dừng ở đích mặc định `M31` thay vì `M42` (logic `isDeepSight` vẫn áp dụng giống hệt cho `nebula`, `galaxy`, `galaxy_cluster`, `cluster`).
+  - Texture bề mặt `Sirius` có sẵn từ trước còn lốm đốm; nhãn vệ tinh `Mimas`/`Enceladus` hơi chạm vào `"Khối lượng"` của Sao Thổ.
+  - Chưa thử trực tiếp trên **điện thoại thật** (chỉ giả lập Playwright RTX 3050 desktop GPU).
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-274-search-tab`
 
 ### `SKY-274` — Nút Tìm (kính lúp phẳng) ở thanh dưới, bỏ quả cầu, sửa 404 `assistant-orb.css` & dọn UTF-8 `HANDOFF.md`

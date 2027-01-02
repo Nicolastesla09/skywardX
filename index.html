@@ -16718,10 +16718,12 @@
 
         if (atSolar) drawCockpitMarks(targetObj, picks, yaw, pitch, roll, simDate);
 
-        // Minimalist Luxury Canopy Struts & Center Sight
-        if (!state.immersive) {
+        // Minimalist Luxury Canopy Struts & Center Sight (SKY-276: fade out cleanly on arrival at nebulae/galaxies/clusters)
+        const isDeepSight = targetObj && (targetObj.type === "nebula" || targetObj.type === "galaxy" || targetObj.type === "galaxy_cluster" || targetObj.type === "cluster");
+        const strutFade = isDeepSight ? Math.max(0, 1 - Math.max(0, (ck.progress - 0.55) / 0.35)) : 1;
+        if (!state.immersive && strutFade > 0.02) {
         ctx.save();
-        ctx.strokeStyle = "rgba(223, 188, 114, 0.2)";
+        ctx.strokeStyle = `rgba(223, 188, 114, ${(0.2 * strutFade).toFixed(3)})`;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(0, ch * 0.14); ctx.lineTo(cw * 0.18, 0);

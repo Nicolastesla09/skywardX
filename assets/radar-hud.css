@@ -168,6 +168,91 @@ body.rh-explain-open #ck-hint {
   will-change: transform;
 }
 .rh-scale-bar[hidden] { display: none; }
+
+/* SKY-276: "quiet" typography style for nebulae, galaxies, clusters, stars & black holes
+   Zero ring, zero ticks, zero dots, zero boxes, zero underline rule — let the image breathe! */
+.rh-callout.rh-quiet {
+  top: 0;
+  left: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+  min-height: 44px;
+  min-width: 84px;
+  max-width: 244px;
+  padding: 4px 10px 4px 12px;
+  align-items: flex-start;
+  text-align: left;
+  position: absolute;
+  pointer-events: auto;
+  transition: none !important;
+  will-change: transform;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.94), 0 0 12px rgba(0, 0, 0, 0.72);
+}
+/* Subtle fading hairline accent cue pointing left toward the subject (no long leader, no box) */
+.rh-callout.rh-quiet::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(168, 202, 232, 0.08), rgba(168, 202, 232, 0.42), rgba(168, 202, 232, 0.08));
+  pointer-events: none;
+}
+.rh-callout.rh-quiet .rh-callout-lbl {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(224, 232, 244, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.90), 0 0 2px rgba(0, 0, 0, 0.92);
+}
+.rh-callout.rh-quiet .rh-callout-val {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(244, 240, 232, 0.97);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.92), 0 0 2px rgba(0, 0, 0, 0.90);
+  white-space: nowrap;
+}
+.rh-callout.rh-quiet[aria-expanded="true"] .rh-callout-val { color: var(--rh-gold); }
+.rh-callout.rh-quiet[aria-expanded="true"]::before {
+  background: linear-gradient(180deg, rgba(223, 188, 114, 0.15), rgba(223, 188, 114, 0.85), rgba(223, 188, 114, 0.15));
+}
+/* Portrait phones: neat single horizontal row underneath the object */
+.rh-callouts.rh-quiet-row {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 10px;
+  pointer-events: none;
+}
+.rh-callouts.rh-quiet-row .rh-callout.rh-quiet {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 132px;
+  padding: 4px 6px;
+  align-items: center;
+  text-align: center;
+}
+.rh-callouts.rh-quiet-row .rh-callout.rh-quiet::before { display: none; }
+.rh-callouts.rh-quiet-row .rh-callout.rh-quiet .rh-callout-val {
+  font-size: 12px;
+  white-space: normal;
+  text-wrap: balance;
+}
+.night-vision .rh-callout.rh-quiet .rh-callout-lbl { color: rgba(255, 178, 168, 0.88); }
+.night-vision .rh-callout.rh-quiet .rh-callout-val { color: #ffcdc4; }
+.night-vision .rh-callout.rh-quiet::before {
+  background: linear-gradient(180deg, rgba(220, 80, 68, 0.08), rgba(220, 80, 68, 0.45), rgba(220, 80, 68, 0.08));
+}
 .rh-scale-line {
   width: 100%;
   height: 6px;

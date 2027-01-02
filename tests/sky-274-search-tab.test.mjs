@@ -55,7 +55,7 @@ test("SKY-274: assistant-orb.css and search-orb.js are removed from repo and sw.
   assert.doesNotMatch(sw, /assistant-orb|search-orb/);
   assert.match(sw, /\.\/assets\/search-tab\.css/);
   assert.match(sw, /\.\/assets\/search-tab\.js/);
-  assert.match(sw, /const CACHE_NAME = "skywardx-v3\.6-sky274-1";/);
+  assert.match(sw, /const CACHE_NAME = "skywardx-v3\.6-sky(?:27[4-9]|2[89]\d|[3-9]\d\d)-\d+";/);
   const hc = read("app/ui/help-chat.js");
   assert.doesNotMatch(hc, /quả cầu ánh sáng|glowing orb/);
 });

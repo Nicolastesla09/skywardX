@@ -370,15 +370,21 @@
       distVi: "≈ 6.500 năm ánh sáng", distEn: "≈ 6,500 ly",
       distNoteVi: "Nằm trong nhánh Nhân Mã–Thuyền Để của Ngân Hà.",
       distNoteEn: "Lies in the Sagittarius–Carina spiral arm of the Milky Way.",
-      kindVi: "Tinh vân phát xạ (vùng H II)", kindEn: "Emission nebula (H II region)",
-      kindNoteVi: "Khí hydro bị bức xạ từ cụm sao trẻ NGC 6611 đốt nóng và phát sáng.",
-      kindNoteEn: "Hydrogen gas energized and sculpted by young stars in NGC 6611.",
+      kindVi: "Tinh vân phát xạ", kindEn: "Emission nebula",
+      kindNoteVi: "Vùng H II: khí hydro bị bức xạ từ cụm sao trẻ NGC 6611 đốt nóng và phát sáng.",
+      kindNoteEn: "H II region: hydrogen gas energized and sculpted by young stars in NGC 6611.",
     },
     M42: {
       cat: "nebula",
       widthVi: "≈ 24 năm ánh sáng", widthEn: "≈ 24 ly",
+      widthNoteVi: "Phần lõi nhìn rõ bằng mắt thường và kính nghiệp dư rộng khoảng 24 năm ánh sáng.",
+      widthNoteEn: "The bright core visible in small telescopes spans roughly 24 light-years.",
       distVi: "≈ 1.344 năm ánh sáng", distEn: "≈ 1,344 ly",
-      kindVi: "Tinh vân phát xạ (vùng H II)", kindEn: "Emission nebula (H II region)",
+      distNoteVi: "Vùng sinh sao gần Trái Đất nhất có thể nhìn rõ bằng mắt thường.",
+      distNoteEn: "The closest major star-forming region visible to the naked eye.",
+      kindVi: "Tinh vân phát xạ", kindEn: "Emission nebula",
+      kindNoteVi: "Vùng H II: khí hydro bị các sao trẻ trong cụm Trapezium làm phát sáng.",
+      kindNoteEn: "H II region: hydrogen gas illuminated by young stars in the Trapezium cluster.",
     },
     M31: {
       cat: "galaxy",
@@ -477,12 +483,14 @@
         push("lum", "Độ sáng", "Luminosity", en ? f.lumEn : f.lumVi, en ? f.lumNoteEn : f.lumNoteVi);
         push("dist", "Khoảng cách", "Distance", en ? f.distEn : f.distVi, en ? f.distNoteEn : f.distNoteVi);
       } else if (f.cat === "nebula") {
-        push("width", "Bề rộng", "Span", en ? f.widthEn : f.widthVi, en ? f.widthNoteEn : f.widthNoteVi);
-        push("dist", "Khoảng cách", "Distance", en ? f.distEn : f.distVi, en ? f.distNoteEn : f.distNoteVi);
+        // SKY-276: Type, Distance, Span
         push("kind", "Loại", "Type", en ? f.kindEn : f.kindVi, en ? f.kindNoteEn : f.kindNoteVi);
-      } else if (f.cat === "galaxy") {
-        push("width", "Bề rộng", "Span", en ? f.widthEn : f.widthVi, en ? f.widthNoteEn : f.widthNoteVi);
         push("dist", "Khoảng cách", "Distance", en ? f.distEn : f.distVi, en ? f.distNoteEn : f.distNoteVi);
+        push("width", "Bề rộng", "Span", en ? f.widthEn : f.widthVi, en ? f.widthNoteEn : f.widthNoteVi);
+      } else if (f.cat === "galaxy") {
+        // SKY-276: Distance, Span, Stars/Galaxies
+        push("dist", "Khoảng cách", "Distance", en ? f.distEn : f.distVi, en ? f.distNoteEn : f.distNoteVi);
+        push("width", "Bề rộng", "Span", en ? f.widthEn : f.widthVi, en ? f.widthNoteEn : f.widthNoteVi);
         push("count", id === "Perseus" ? "Số thiên hà" : "Số sao", id === "Perseus" ? "Galaxies" : "Stars", en ? f.countEn : f.countVi, en ? f.countNoteEn : f.countNoteVi);
       }
       return out;
@@ -593,9 +601,27 @@
     }
   }
 
-  /* ---------- SKY-273: Pooled SVG & DOM rim-lock state (zero innerHTML rebuilds, zero separate rAF) ---------- */
+  /* SKY-276: Single source of truth deciding HUD presentation style across orbit3d, cockpit3d, system3d */
+  const DWARF_PLANET_IDS = new Set(["Pluto", "Ceres", "Eris", "Haumea", "Makemake"]);
+  const RING_TYPES = new Set(["planet", "moon", "exoplanet", "dwarf", "dwarf_planet"]);
+  const QUIET_TYPES = new Set(["nebula", "galaxy", "galaxy_cluster", "cluster", "star", "blackhole"]);
+  function resolveHudStyle(obj, metricCount) {
+    if (!obj) return "none";
+    const n = metricCount === undefined ? buildRadarMetrics(obj, "vi").length : Number(metricCount);
+    if (!(n > 0)) return "none";
+    const id = String(obj.id || "");
+    const t = String(obj.type || "").toLowerCase();
+    // Sun historically carries type:"planet" in Solar System catalog -> always "quiet"!
+    if (id === "Sun") return "quiet";
+    const isDwarf = DWARF_PLANET_IDS.has(id) || /dwarf/i.test(String(obj.subtype || ""));
+    if (isDwarf || RING_TYPES.has(t)) return "ring";
+    if (QUIET_TYPES.has(t) || (obj.bh && Number.isFinite(obj.bh.massSun))) return "quiet";
+    // Asteroid, comet, spacecraft, meteor, constellation, observatory, waypoint, event, region, unknown -> none
+    return "none";
+  }
+
+  /* ---------- SKY-273 / SKY-276: Pooled SVG & DOM rim-lock state (planets/moons/exoplanets/dwarf ONLY) ---------- */
   const BODY_DIAM_LABELS = {
-    Sun: ["1.392.700 km", "1,392,700 km"],
     Mercury: ["4.879 km", "4,879 km"],
     Venus: ["12.104 km", "12,104 km"],
     Earth: ["12.742 km", "12,742 km"],
@@ -606,9 +632,6 @@
     Uranus: ["50.724 km", "50,724 km"],
     Neptune: ["49.244 km", "49,244 km"],
     Pluto: ["2.377 km", "2,377 km"],
-    M42: ["~24 năm ánh sáng", "~24 ly"],
-    M16: ["~70 × 55 năm ánh sáng", "~70 × 55 ly"],
-    M31: ["~152.000 năm ánh sáng", "~152,000 ly"],
   };
   const rimPool = {
     built: false,
@@ -697,29 +720,34 @@
     }
   }
 
-  function buildCallouts(obj, lang) {
+  function buildCallouts(obj, lang, hudStyle) {
     const isShortLand = global.innerHeight <= 400 && global.innerWidth > global.innerHeight;
     const isPortrait = global.innerWidth <= 520;
-    const maxItems = (isShortLand || isPortrait) ? 4 : 6;
+    const maxItems = hudStyle === "quiet" ? 3 : ((isShortLand || isPortrait) ? 4 : 6);
     state.metrics = buildRadarMetrics(obj, lang).slice(0, maxItems);
     state.calloutsWrap.innerHTML = "";
     state.metrics.forEach((m) => {
       const btn = global.document.createElement("button");
       btn.type = "button";
-      btn.className = "rh-callout rh-minimal";
+      btn.className = hudStyle === "quiet" ? "rh-callout rh-quiet" : "rh-callout rh-minimal";
       btn.dataset.key = m.key;
       btn.setAttribute("aria-expanded", "false");
       btn.setAttribute("aria-label", `${m.label}: ${m.value}${m.note ? ". " + m.note : ""}`);
       const lbl = global.document.createElement("span");
       lbl.className = "rh-callout-lbl";
       lbl.textContent = m.label;
-      const rule = global.document.createElement("span");
-      rule.className = "rh-callout-rule";
-      rule.setAttribute("aria-hidden", "true");
       const val = global.document.createElement("span");
       val.className = "rh-callout-val";
-      val.textContent = m.value;
-      btn.append(lbl, rule, val);
+      // Keep compound unit "năm ánh sáng" together so portrait phones never orphan "ánh sáng"
+      val.textContent = hudStyle === "quiet" ? String(m.value || "").replace(/năm ánh sáng/g, "năm\u00A0ánh\u00A0sáng") : m.value;
+      if (hudStyle === "quiet") {
+        btn.append(lbl, val);
+      } else {
+        const rule = global.document.createElement("span");
+        rule.className = "rh-callout-rule";
+        rule.setAttribute("aria-hidden", "true");
+        btn.append(lbl, rule, val);
+      }
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
         setActiveMetric(m.key);
@@ -728,6 +756,14 @@
     });
     if (state.activeKey) setActiveMetric("");
     measureCalloutSizes();
+  }
+
+  function hideSvgAndScale() {
+    if (state.svg) state.svg.style.display = "none";
+    if (rimPool.scaleEl) {
+      rimPool.scaleEl.hidden = true;
+      if (rimPool.scaleTxt && rimPool.scaleTxt.textContent) rimPool.scaleTxt.textContent = "";
+    }
   }
 
   function renderFrame() {
@@ -758,7 +794,19 @@
     const obj = state.hooks.getTarget();
     const lang = state.hooks.getLang();
     const en = lang === "en";
-    if (!obj) { state.root.hidden = true; return; }
+    if (!obj) { state.root.hidden = true; hideSvgAndScale(); return; }
+
+    // SKY-276: Decide ring / quiet / none from ONE shared rule BEFORE showing anything!
+    const allMetrics = buildRadarMetrics(obj, lang);
+    const hudStyle = resolveHudStyle(obj, allMetrics.length);
+    state.root.dataset.hudStyle = hudStyle;
+    if (hudStyle === "none") {
+      state.root.hidden = true;
+      state.lastTargetId = "";
+      rimPool.vis = false;
+      hideSvgAndScale();
+      return;
+    }
 
     if (!rimPool.cw || !rimPool.ch) updateSafeBounds();
     const cw = rimPool.cw || global.innerWidth || 1366;
@@ -766,7 +814,7 @@
 
     // REAL projected screen center & radius from 3D engine (SAME camera matrix just rendered!)
     const proj = typeof state.hooks.getProjection === "function" ? state.hooks.getProjection() : null;
-    if (proj && proj.visible === false) { state.root.hidden = true; return; }
+    if (proj && proj.visible === false) { state.root.hidden = true; hideSvgAndScale(); return; }
     let cx = cw * 0.5, cy = ch * 0.5, objR;
     let camD = 5.0;
     if (proj && Number.isFinite(proj.cx) && Number.isFinite(proj.cy) && Number.isFinite(proj.objR)) {
@@ -785,18 +833,80 @@
     const RL = global.SkyRimLayout;
     const visInfo = RL ? RL.updateRimVis(rimPool.vis, objR, camD) : { visible: objR >= 16, alpha: objR >= 16 ? 1 : 0 };
     rimPool.vis = visInfo.visible;
-    if (!visInfo.visible) { state.root.hidden = true; return; }
+    if (!visInfo.visible) { state.root.hidden = true; hideSvgAndScale(); return; }
+
+    // Smooth fade out for "quiet" when object fills the viewport (gentle multi-step dissolve, no jump/flip!)
+    let finalAlpha = visInfo.alpha;
+    if (hudStyle === "quiet") {
+      const refDim = portrait ? Math.max(1, ch) : Math.max(1, Math.min(cw, ch));
+      const fillRatio = objR / refDim;
+      const zoomFade = RL ? (1 - RL.smoothstep(portrait ? 0.28 : 0.26, portrait ? 0.45 : 0.56, fillRatio)) : (fillRatio > 0.52 ? 0 : 1);
+      finalAlpha *= zoomFade;
+      if (finalAlpha < 0.02) { state.root.hidden = true; hideSvgAndScale(); return; }
+    }
 
     const wasHidden = state.root.hidden;
     state.root.hidden = false;
-    state.root.style.opacity = visInfo.alpha.toFixed(3);
-    state.root.setAttribute("aria-label", en ? `Radar info for ${state.hooks.getTitle(obj)}` : `Thông số radar của ${state.hooks.getTitle(obj)}`);
+    state.root.style.opacity = finalAlpha.toFixed(3);
+    state.root.setAttribute("aria-label", en ? `Info for ${state.hooks.getTitle(obj)}` : `Thông số của ${state.hooks.getTitle(obj)}`);
 
-    const sig = `${obj.id}:${lang}:${(ch <= 400 && cw > ch) ? "s" : (portrait ? "c" : "d")}`;
+    const sig = `${obj.id}:${lang}:${hudStyle}:${(ch <= 400 && cw > ch) ? "s" : (portrait ? "c" : "d")}`;
     if (sig !== state.lastTargetId || wasHidden) {
       state.lastTargetId = sig;
-      buildCallouts(obj, lang);
+      buildCallouts(obj, lang, hudStyle);
     }
+
+    // SKY-276 QUIET MODE: zero ring, zero ticks, zero anchor dots, zero scale bar — pure serene typography!
+    if (hudStyle === "quiet") {
+      hideSvgAndScale();
+      const btns = state.calloutsWrap.children;
+      if (portrait) {
+        // Horizontal single row neatly below the object, clear of bottom controls
+        state.calloutsWrap.classList.add("rh-quiet-row");
+        const rowY = Math.min(rimPool.safe.bottom - 52, Math.max(ch * 0.67, ch * 0.5 + Math.min(objR, ch * 0.16) + 38));
+        state.calloutsWrap.style.transform = `translate3d(0, ${rowY.toFixed(1)}px, 0)`;
+        for (let i = 0; i < btns.length; i++) btns[i].style.transform = "none";
+      } else {
+        // Static serene side column in open negative space (left side for SgrA* to avoid white Doppler flare!)
+        state.calloutsWrap.classList.remove("rh-quiet-row");
+        state.calloutsWrap.style.transform = "none";
+        const isLeftQuiet = obj.id === "SgrA";
+        let maxW = 196;
+        for (let i = 0; i < btns.length; i++) maxW = Math.max(maxW, (rimPool.sizes[i]?.w || 0) + 12);
+        const colW = Math.min(248, maxW);
+        const shortLand = ch <= 420 && cw > ch;
+        const gapPx = shortLand ? 8 : 14;
+        const colX = isLeftQuiet
+          ? rimPool.safe.left + 14
+          : Math.max(rimPool.safe.left, rimPool.safe.right - colW - 8);
+        let totalH = 0;
+        for (let i = 0; i < btns.length; i++) totalH += (rimPool.sizes[i]?.h || 44) + (i > 0 ? gapPx : 0);
+        // On short landscape phones (e.g. 844x390), convert #btn-rail-more / dock rects into #sky-stage space
+        const doc = global.document;
+        const stageRect = state.root ? state.root.getBoundingClientRect() : null;
+        const sTop = stageRect ? stageRect.top : 0;
+        const dockEl = shortLand ? (doc && (doc.getElementById("orbit-controls") || doc.getElementById("ck-controls"))) : null;
+        const dockRect = (dockEl && !dockEl.classList.contains("hidden") && dockEl.offsetHeight > 0) ? dockEl.getBoundingClientRect() : null;
+        const toolsEl = shortLand ? (doc && doc.getElementById("btn-rail-more")) : null;
+        const toolsRect = (toolsEl && toolsEl.offsetHeight > 0) ? toolsEl.getBoundingClientRect() : null;
+        const minTop = shortLand ? Math.max(rimPool.safe.top + 8, toolsRect ? (toolsRect.bottom - sTop) + 8 : 50) : rimPool.safe.top + 10;
+        const maxBot = shortLand ? Math.min(rimPool.safe.bottom, dockRect ? (dockRect.top - sTop) - 10 : ch - 110) : rimPool.safe.bottom - 10;
+        const bandMid = (minTop + maxBot) * 0.5;
+        let curY = Math.max(minTop, Math.min(maxBot - totalH, bandMid - totalH * 0.5));
+        for (let i = 0; i < btns.length; i++) {
+          const btn = btns[i];
+          btn.style.transform = `translate3d(${colX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+          curY += (rimPool.sizes[i]?.h || 44) + gapPx;
+        }
+      }
+      if (global.performance && performance.now) rimPool.lastFrameMs = +(performance.now() - t0).toFixed(3);
+      return;
+    }
+
+    // RING MODE (planet, moon, exoplanet, dwarf planet) — keep SKY-273 pixel-identical!
+    state.calloutsWrap.classList.remove("rh-quiet-row");
+    state.calloutsWrap.style.transform = "none";
+    if (state.svg) state.svg.style.display = "";
 
     // NO maxRingR clamping! Ring hugs exact projected body rim + 9px at EVERY zoom level!
     const ringR = objR + 9;
@@ -1074,6 +1184,7 @@
     formatHumanTravelTimes,
     calcRsKm,
     formatRs,
+    resolveHudStyle,
     buildRadarMetrics,
     attach,
     syncNow,

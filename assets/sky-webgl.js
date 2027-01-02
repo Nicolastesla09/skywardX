@@ -8180,9 +8180,8 @@
     engine.ready = false;
   };
 
-  /* SKY-267 / SKY-273: Unified exact projected screen center & TRUE body-globe radius (CSS px inside #sky-stage)
-     across orbit3d, cockpit3d, system3d — NO corona inflation, NO Saturn padMul mismatch, NO zoomedIn snap! */
-  const DSO_RIM_SCALE = { M42: 0.78, M16: 0.85, M31: 0.92 };
+  /* SKY-267 / SKY-273 / SKY-276: Unified exact projected screen center & TRUE body-globe radius (CSS px inside #sky-stage)
+     across orbit3d, cockpit3d, system3d — DSO_RIM_SCALE removed because nebulae/galaxies use ringless "quiet" HUD! */
   engine.getOrbitScreenBounds = function (extent) {
     const THREE = global.THREE, o = engine.orbit;
     const st = global.document && global.document.getElementById("sky-stage");
@@ -8195,10 +8194,8 @@
     const tId = String(tObj.id || "");
     const tType = String(tObj.type || "");
     const isBh = !!(o.bhActive || tType === "blackhole");
-    const dsoS = DSO_RIM_SCALE[tId];
     // Planets, Sun, stars use TRUE globe radius 1.0 (rings reported separately as ringOuterR for Saturn!).
-    // Black holes frame the photon shadow / inner lensing ring (~1.08) instead of outer flared disk!
-    const bodyRad = isBh ? 1.08 : (dsoS ? dsoS : 1.0);
+    const bodyRad = isBh ? 1.08 : 1.0;
     const v = new THREE.Vector3(0, 0, 0).project(o.cam);
     const focalPx = (ch * 0.5) / Math.tan((o.cam.fov * 0.5) * Math.PI / 180);
     const D = dist / Math.max(0.01, bodyRad);
@@ -8219,9 +8216,8 @@
     ck.heroGroup.getWorldPosition(pos);
     const dist = Math.max(0.05, ck.cam.position.distanceTo(pos));
     const id = String(bodyId || "");
-    const dsoS = DSO_RIM_SCALE[id];
     const baseRad = Math.max(0.1, ck.heroGroup.scale.x || 1.0);
-    const rad = dsoS ? baseRad * dsoS : baseRad;
+    const rad = baseRad;
     const v = pos.clone().project(ck.cam);
     const focalPx = (ch * 0.5) / Math.tan((ck.cam.fov * 0.5) * Math.PI / 180);
     const D = dist / Math.max(0.01, rad);

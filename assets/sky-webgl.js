@@ -787,8 +787,8 @@
       }
       float ndv = clamp(dot(normalize(vNorm), normalize(vView)), 0.0, 1.0);
       float limb = mix(0.45, 1.15, pow(ndv, 0.52));
-      vec3 coreCol = mix(base * 0.72, mix(base, vec3(1.0, 0.98, 0.92), 0.72), cells);
-      vec3 rimGlow = uStarColor * pow(1.0 - ndv, 2.5) * 0.95;
+      vec3 coreCol = mix(base * 0.78, vec3(1.0, 0.90, 0.68), cells * 0.76);
+      vec3 rimGlow = uStarColor * pow(1.0 - ndv, 2.5) * 0.85;
       if (uOrbit > 0.5) {
         // physical limb darkening + redder limb, granulation, sunspots
         float I = 1.0 - 0.6 * (1.0 - ndv);
@@ -2446,14 +2446,19 @@
         uStarColor: { value: new THREE.Color("#FFCC66") },
         uMap: { value: null },
         uUseTex: { value: 0.0 },
+        uOrbit: { value: 0.0 },
+        uSpotN: { value: 2.0 },
+        uGran: { value: 0.0 },
+        uSpots: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 1, 0, 0)) },
+        uSpotsLive: { value: 0.0 },
       },
       vertexShader: STELLAR_VERT,
       fragmentShader: STELLAR_FRAG,
     });
     cockpitObj.planetMaterials.Sun = stellarMat; // receive sun.webp texture when loaded
-    stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 48, 32), stellarMat));
-    const starCoronaMat = limbGlowMaterial(THREE, "#FFCC66", 1.38, 1.9, 1.35);
-    stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.38, 32, 24), starCoronaMat));
+    stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.0, 64, 48), stellarMat));
+    const starCoronaMat = limbGlowMaterial(THREE, "#FFCC66", 1.34, 1.85, 1.25);
+    stellarGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.34, 36, 24), starCoronaMat));
     stellarGroup.visible = false;
     heroGroup.add(stellarGroup);
     cockpitObj.stellarGroup = stellarGroup;
@@ -3634,9 +3639,9 @@
 
     const tType = targetObj.type;
     if (tType === "blackhole" && ck.bhPass && targetObj.bh) {
-      const inc = (targetObj.bh.incl || 0) * DEG;
+      const inc = (targetObj.bh.incl || 16) * DEG;
       const rs = ck.heroGroup.scale.x / 2.598;
-      const n = (_bh.cn || (_bh.cn = new THREE.Vector3())).set(0, Math.sin(inc), Math.cos(inc));
+      const n = (_bh.cn || (_bh.cn = new THREE.Vector3())).set(0, Math.cos(inc), Math.sin(inc)).normalize();
       const specTex = p && p.specBandId && engine.specTextures && engine.specTextures[p.specBandId] || null;
       setBlackHoleFrame(THREE, ck.scene, ck.bhPass, ck.cam, ck.deepStarMat, ck.skyBox, ck.celestialRoot, ck.heroGroup.position, rs, targetObj.bh, n, timeSec,
         p ? { hawkingGlow: p.bhHawkingGlow || 0, specOn: p.specOn ? 1 : 0, specEnergy: p.specEnergy != null ? p.specEnergy : 0.35, specTex, hasSpecTex: specTex ? 1 : 0, nightVis: p.nightVision ? 1 : 0 } : null);
@@ -3647,10 +3652,28 @@
     if (tType === "planet" && targetObj.id === "Sun") {
       const rg = !!(p && p.solarEpochRedGiant);
       ck.stellarGroup.visible = true;
-      ck.stellarMat.uniforms.uTime.value = timeSec;
-      ck.stellarMat.uniforms.uStarColor.value.set(rg ? "#FF5B38" : "#FFCE6B");
-      ck.stellarMat.uniforms.uUseTex.value = !rg && engine.textures.sun ? 1.0 : 0.0;
+      const u = ck.stellarMat.uniforms;
+      u.uTime.value = timeSec;
+      u.uStarColor.value.set(rg ? "#FF5B38" : "#FFCE6B");
+      u.uOrbit.value = 1.0;
+      u.uSpotN.value = 0.0;
+      u.uGran.value = rg ? 0.0 : 0.45;
+      u.uUseTex.value = !rg && engine.textures.sun ? 1.0 : 0.0;
+      if (!rg && engine.textures.sun) u.uMap.value = engine.textures.sun;
+      const sl = engine.sunLive;
+      if (!rg && sl && sl.spots && u.uSpots) {
+        u.uSpotsLive.value = 1.0;
+        const sp = u.uSpots.value;
+        for (let i = 0; i < 8; i++) {
+          const s0 = sl.spots[i];
+          if (s0) { latLonToObj(THREE, s0.lat, s0.lon, _tmpV.v || (_tmpV.v = new THREE.Vector3())); sp[i].set(_tmpV.v.x, _tmpV.v.y, _tmpV.v.z, s0.r); }
+          else sp[i].set(0, 1, 0, 0);
+        }
+      } else if (u.uSpotsLive) {
+        u.uSpotsLive.value = 0.0;
+      }
       ck.starCoronaMat.uniforms.uColor.value.set(rg ? "#FF4222" : "#FFA83A");
+      ck.starCoronaMat.uniforms.uIntensity.value = rg ? 1.45 : 1.25;
     } else if (tType === "planet" && ck.planetMeshes[targetObj.id]) {
       const m = ck.planetMeshes[targetObj.id];
       m.visible = true;
@@ -3672,7 +3695,8 @@
         mat.uniforms.uHasMap.value = map ? 1.0 : 0.0;
       }
       if (mat && mat.uniforms && mat.uniforms.uSunDir) {
-        mat.uniforms.uSunDir.value.set(0.68, 0.35, 0.64).normalize();
+        const sLen = Math.hypot(0.86, 0.28, 0.42);
+        mat.uniforms.uSunDir.value.set(0.86 / sLen, 0.28 / sLen, 0.42 / sLen);
       }
       const full = cockpitPlanet(THREE, ck, targetObj.id, m, spin, timeSec, mat.uniforms.uSunDir.value);
       m.children[0].visible = !full;
@@ -3701,6 +3725,8 @@
     } else {
       ck.stellarGroup.visible = true;
       ck.stellarMat.uniforms.uTime.value = timeSec;
+      if (ck.stellarMat.uniforms.uOrbit) ck.stellarMat.uniforms.uOrbit.value = 0.0;
+      if (ck.stellarMat.uniforms.uSpotsLive) ck.stellarMat.uniforms.uSpotsLive.value = 0.0;
       const sc = typeColorHex || targetObj.color || "#9CC8FF";
       ck.stellarMat.uniforms.uStarColor.value.set(sc);
       ck.stellarMat.uniforms.uUseTex.value = 0.0;
@@ -6329,7 +6355,7 @@
       u.uTime.value = timeSec;
       u.uStarColor.value.set("#FFCE6B");
       u.uOrbit.value = 1.0;
-      u.uSpotN.value = code === 1 ? 4.0 : 2.0;
+      u.uSpotN.value = code === 1 ? 4.0 : 0.0;
       u.uGran.value = Math.max(0, Math.min(1, (3.2 - camDist) / 1.6)) * (code === 1 ? 1.0 : 0.7);
       if (engine.textures.sun) {
         u.uMap.value = engine.textures.sun;
@@ -7365,7 +7391,8 @@
         const arrLin = p.ckParked ? 0 : Math.min(1, Math.max(0, (prog - 0.35) / 0.50));
         const arr = arrLin * arrLin * (3 - 2 * arrLin);
         const bd = computeDeepSpaceBackdrop({ distLy: curDistLy, isDso, isBlackHole: !!ck.bhActive, arrival: arr, specOn: specOn > 0.5 });
-        ck.skyUniforms.uExposure.value = bd.mwExp;
+        const mwScale = (global.SkyOneSpace && global.SkyOneSpace.SHARED_MW_SCALE) || 0.36;
+        ck.skyUniforms.uExposure.value = bd.mwExp * mwScale;
         ck.skyUniforms.uFloor.value.set(bd.floor[0], bd.floor[1], bd.floor[2]);
         ck.skyBox.visible = !ck.bhActive && bd.showSkyBox;
         ck.deepStarMat.uniforms.uExposure.value = bd.starExp;
@@ -7493,7 +7520,8 @@
         const isDso = !!(tObj && (tObj.type === "galaxy" || tObj.type === "nebula" || tObj.type === "cluster"));
         const orbDistLy = Number.isFinite(p.orbitDistLy) ? p.orbitDistLy : 0;
         const bd = computeDeepSpaceBackdrop({ distLy: orbDistLy, isDso, isBlackHole: !!orb.bhActive, arrival: 1, specOn: specOn > 0.5 });
-        orb.skyUniforms.uExposure.value = bd.mwExp;
+        const mwScale = (global.SkyOneSpace && global.SkyOneSpace.SHARED_MW_SCALE) || 0.36;
+        orb.skyUniforms.uExposure.value = bd.mwExp * mwScale;
         orb.skyUniforms.uFloor.value.set(bd.floor[0], bd.floor[1], bd.floor[2]);
         orb.skyBox.visible = !orb.bhActive && bd.showSkyBox;
         orb.deepStarMat.uniforms.uExposure.value = bd.starExp;
@@ -8147,6 +8175,66 @@
     engine.planetTexStarted = false;
     engine.initializedScenes = new Set();
     engine.ready = false;
+  };
+
+  /* SKY-267: Real projected screen center & radius (CSS px inside #sky-stage) for Radar HUD across all 3 modes */
+  engine.getOrbitScreenBounds = function (extent) {
+    const THREE = global.THREE, o = engine.orbit;
+    const st = global.document && global.document.getElementById("sky-stage");
+    const cw = (st && st.clientWidth) || global.innerWidth || 1;
+    const ch = (st && st.clientHeight) || global.innerHeight || 1;
+    if (!THREE || !o || !o.cam) return { cx: cw * 0.5, cy: ch * 0.5, objR: 80, visible: true, zoomedIn: false };
+    o.cam.updateMatrixWorld(true);
+    const dist = Math.max(1.03, o.cam.position.length());
+    const tId = (engine.lastParams && engine.lastParams.orbitTargetObj && engine.lastParams.orbitTargetObj.id) || "";
+    const tType = (engine.lastParams && engine.lastParams.orbitTargetObj && engine.lastParams.orbitTargetObj.type) || "";
+    const padMul = tId === "Saturn" ? 1.32 : ((tId === "Sun" || tType === "star") ? 1.32 : 1.0);
+    const ext = Math.max(0.2, (Number(extent) || 1.0) * padMul);
+    const v = new THREE.Vector3(0, 0, 0).project(o.cam);
+    const focalPx = (ch * 0.5) / Math.tan((o.cam.fov * 0.5) * Math.PI / 180);
+    const sinA = Math.min(0.995, ext / Math.max(ext + 0.02, dist));
+    const objR = Math.tan(Math.asin(sinA)) * focalPx;
+    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, visible: v.z < 1 && v.z > -1, zoomedIn: dist < Math.max(1.9, (Number(extent) || 1.0) * 1.65) };
+  };
+
+  engine.getCockpitScreenBounds = function (bodyId) {
+    const THREE = global.THREE, ck = engine.cockpit;
+    const st = global.document && global.document.getElementById("sky-stage");
+    const cw = (st && st.clientWidth) || global.innerWidth || 1;
+    const ch = (st && st.clientHeight) || global.innerHeight || 1;
+    if (!THREE || !ck || !ck.cam || !ck.heroGroup || !ck.heroGroup.visible) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, visible: false, zoomedIn: false };
+    ck.cam.updateMatrixWorld(true);
+    const pos = new THREE.Vector3();
+    ck.heroGroup.getWorldPosition(pos);
+    const dist = Math.max(0.05, ck.cam.position.distanceTo(pos));
+    const id = String(bodyId || "");
+    const tType = (engine.lastParams && engine.lastParams.ckTargetObj && engine.lastParams.ckTargetObj.type) || "";
+    const ringMul = id === "Saturn" ? 2.42 : ((id === "Sun" || tType === "star") ? 1.28 : 1.0);
+    const rad = Math.max(0.1, (ck.heroGroup.scale.x || 1.0) * ringMul);
+    const v = pos.clone().project(ck.cam);
+    const focalPx = (ch * 0.5) / Math.tan((ck.cam.fov * 0.5) * Math.PI / 180);
+    const sinA = Math.min(0.995, rad / Math.max(rad + 0.02, dist));
+    const objR = Math.tan(Math.asin(sinA)) * focalPx;
+    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, visible: v.z < 1 && v.z > -1 && objR > 4, zoomedIn: dist < rad * 1.15 };
+  };
+
+  engine.getSystemScreenBounds = function (bodyId) {
+    const THREE = global.THREE, S = engine.system;
+    const st = global.document && global.document.getElementById("sky-stage");
+    const cw = (st && st.clientWidth) || global.innerWidth || 1;
+    const ch = (st && st.clientHeight) || global.innerHeight || 1;
+    if (!THREE || !S || !S.cam || !bodyId) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, visible: false, zoomedIn: false };
+    S.cam.updateMatrixWorld(true);
+    const bPos = engine.getSystemBodyPos ? engine.getSystemBodyPos(bodyId) : null;
+    const bRad = engine.getSystemBodyRadius ? engine.getSystemBodyRadius(bodyId) : 0;
+    if (!bPos || !(bRad > 0)) return { cx: cw * 0.5, cy: ch * 0.5, objR: 0, visible: false, zoomedIn: false };
+    const pos = new THREE.Vector3(bPos[0] || bPos.x || 0, bPos[1] || bPos.y || 0, bPos[2] || bPos.z || 0);
+    const dist = Math.max(1e-4, S.cam.position.distanceTo(pos));
+    const v = pos.clone().project(S.cam);
+    const focalPx = (ch * 0.5) / Math.tan((S.cam.fov * 0.5) * Math.PI / 180);
+    const sinA = Math.min(0.995, bRad / Math.max(bRad * 1.01, dist));
+    const objR = Math.tan(Math.asin(sinA)) * focalPx;
+    return { cx: (v.x * 0.5 + 0.5) * cw, cy: (-v.y * 0.5 + 0.5) * ch, objR, visible: v.z < 1 && v.z > -1, zoomedIn: dist < bRad * 1.9 };
   };
 
   engine.getStats = function () {

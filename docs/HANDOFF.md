@@ -1,5 +1,52 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-267-one-space` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Nhánh này tạo từ `origin/main` (`3b6b36f`) và đã gộp sạch `origin/feat/sky-266-calm-card` (`0c1a496`, chứa sẵn `feat/sky-265-close-fix` `432e19f`). Chỉ đẩy lên `origin/feat/sky-267-one-space`.
+
+### `SKY-267` — Du hành (`cockpit3d`), Bề mặt (`orbit3d`), Vũ trụ (`system3d`) là một thể thống nhất
+- **Tệp mới/sửa chính:** `assets/one-space.js`, `assets/one-space.css`, `assets/radar-hud.js`, `assets/radar-hud.css`, `assets/sky-webgl.js`, `index.html`, `sw.js`, `tests/sky-267-one-space.test.mjs`, `docs/verification/sky-267/`.
+- **VIỆC 1 — Bỏ thứ thừa:**
+  - Xóa hoàn toàn `.rh-top-bar` (`#rh-btn-info`, `#rh-btn-eye`), `toggleZen`, `rh-zen`, `rh-zen-active`, và thao tác chạm nền trống để ẩn ở `index.html`.
+  - Chỉ còn **MỘT** nút ẩn/hiện giao diện: **`#btn-immersive`** trên thanh phải (ẩn sạch cả `#radar-hud`, vòng chia vạch, callout và `#rh-explain`; đã kiểm chứng `IMMERSIVE_CHECK: {"immersive":true,"radarHidden":true}`).
+  - Mở hồ sơ qua nút **`Hồ sơ`** ở thanh dưới cả 3 chế độ (`#orb-btn-info`, `#ck-btn-info`, `#sys-btn-profile`).
+- **VIỆC 2 — Thông tin radar ở mọi chế độ:**
+  - `assets/sky-webgl.js` xuất 3 hàm chiếu thật từ camera/FOV/bán kính 3D: `getOrbitScreenBounds()`, `getCockpitScreenBounds(bodyId)`, `getSystemScreenBounds(bodyId)`.
+  - `orbit3d`: hiện vòng + số. `cockpit3d` **đang bay**: ẩn hoàn toàn vòng radar, chỉ giữ telemetry (`9,55 AU · 45% • 1×`). `cockpit3d` **đã tới**: hiện vòng + số **giống hệt** `Bề mặt` (`Sun` 5/5, `Earth` 6/6, `Saturn` 6/6, `Moon` 6/6, `Betelgeuse` 5/5, `M16` 3/3, `SgrA` 3/3). `system3d`: hiện khi thiên thể được chọn có bán kính màn hình `>= 18px`.
+  - Callout né va chạm động khỏi `#sys-card`, `#sky-right-rail`, thanh trên và thanh dưới; trên mobile ẩn số khi mở `#detail-sheet`/`#sys-card`.
+- **VIỆC 3 — Nối ba chế độ & định tuyến thông minh:**
+  - Mang theo vật thể đang chọn khi đổi qua lại giữa `orbit3d`/`cockpit3d`/`system3d` (dùng cờ `_osExplicitOrbitTarget` để `openPlanetOrbitMode(id)` không bị ghi đè khi chuyển đích).
+  - Đã tới nơi trong `Du hành`: zoom ra quá `CK_MIN_ZOOM` tái sử dụng `SkyUnifiedZoom` chuyển mượt sang `Vũ trụ`; khi **đang bay**, giữ nguyên `SKY-170` (zoom chỉ dời camera).
+  - Nút `"Du hành"` từ `Bề mặt`/`Vũ trụ` dùng `SkyOneSpace.resolveTravelAction`: đang đứng đúng vật thể đó thì không bay lại từ Trái Đất (báo đã tới và mở chọn đích khác); vật thể khác thì bay từ nơi đang đứng.
+  - Back Android (`backStep()`) quay lại đúng chế độ 3D trước đó.
+  - `LOOP5_HEAP_MB: [68.9, 68.9, 68.9, 68.9, 68.9]` (0,0 MB rò rỉ sau 5 vòng lặp liên tục).
+- **VIỆC 4 — Đồng bộ hình ảnh & sắc đỏ đêm:**
+  - Mặt Trời (`cockpit3d` == `orbit3d`): bổ sung đầy đủ uniform `uOrbit`, `uSpotN`, `uGran`, `uSpots[8]`, `uSpotsLive`; **bỏ 2 vết đen giả hình tròn** khi không có dữ liệu SWPC trực tiếp; thống nhất tông vàng hổ phách ấm.
+  - `SgrA*`: thống nhất độ nghiêng đĩa bồi tụ `~16°` giữa `cockpit3d` và `orbit3d` (hết góc nhìn thẳng trên xuống kiểu đĩa nhựa).
+  - Dải Ngân Hà: hạ đồng bộ `SHARED_MW_SCALE = 0.36` ở cả `orbit3d` và `cockpit3d` khớp mức nền tối tĩnh của `system3d`.
+  - Bổ sung bán kính thật `Betelgeuse: 531500000` (`764 R☉ ≈ 3,55 AU`) vào `ORBIT_RADII_KM` (sửa lỗi `14k km` → **`1138,22 tr km`**).
+  - Chế độ đêm đỏ `.night-vision`: bộ lọc SVG `feColorMatrix` thuần độ chói đỏ (`G = 0, B = 0`) dưới cả `html.os-3d .night-vision` và `html.os-3d.night-vision` — loại bỏ hoàn toàn ám vàng/xanh/tím trên Sao Thổ.
+- **VIỆC 5 — Bộ nút thống nhất:**
+  - Ba nút neo `[👁][🌙][⛶]` hiển thị đồng nhất (cả Basic & Pro) ở cùng 1 hàng, đúng thứ tự trên desktop (`1366×768`, `1905×778`), mobile (`384×677`) và màn ngang ngắn (`773×337`), không tràn mép phải (`railBtns: [35,35,35]`, `railRightOver: false`).
+  - Ẩn `Soi 3D` (`#ck-btn-orbit`) khi `cockpit.phase === "arrived"`.
+  - Thanh dưới luôn có tên, khoảng cách / `"Đã tới"`, và nút `Hồ sơ` + `×` (không bị cắt trên `M16`/`SgrA*`, bỏ sạch `"⏳ --"`).
+- **Phản biện độc lập (2 lượt agent phụ MỚI trên RTX 3050, `37/37` ảnh):**
+  - **Lượt 1 (`e2062236`):** `before` TB `5,30/10` → `after` TB `5,86/10` (`1366×768`: `6,39/10`). Bắt được toast cũ, đêm đỏ ám vàng/xanh, vết đen giả Mặt Trời, `14k km` ở `Betelgeuse`, `SgrA*` góc phẳng, `773×337` bị che, `Saturn-orbit` cắt mép vành đai.
+  - **Lượt 2 (`0ed7069d`):** `after` TB **`7,10/10`** (`1905×778`: `7,85`, desktop `1366×768`: `7,32`; nhiều khung hình đạt **`8,3–8,7/10`**: `1905x778-Sun` `8,7`, `SgrA-cockpit` `8,7`, `Sun-cockpit` `8,6`, `Moon-cockpit` `8,6`, `Earth-cockpit` `8,5`, `Moon-orbit` `8,5`, `Sun-system` `8,5`, `Saturn-immersive` `8,4`).
+  - **Sau lượt 2 (đã vá & mở 6 ảnh cuối kiểm tra bằng mắt):** (1) `Saturn-night` đỏ thuần 100%, (2) `Saturn-cockpit-flying` sạch hẳn toast cũ, (3) `[👁][🌙][⛶]` thẳng 1 hàng trên desktop/ultrawide (`#sky-rail-scroll { order: 4 }`), (4) `M16-orbit` & `SgrA-orbit` hiện trọn `Hồ sơ` + `×`, (5) `Saturn-orbit` vòng radar thoáng ngoài mép vành đai (`1.32×`), (6) `773×337-Saturn-orbit` thanh đáy thu gọn không che hành tinh.
+- **Verification Gate (`AGENTS.md` §7):**
+  - `worker/test/account.test.mjs`: **24/24**
+  - `mobile/subscription.test.mjs`: **10/10**
+  - `tests/*.test.mjs`: **1.128/1.128** (gồm `tests/sky-267-one-space.test.mjs` mới và `tests/packs.test.mjs`)
+  - `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+  - `cd mobile && npm ci --no-audit --no-fund && npm test && npm run build`: **10/10**, exit `0`.
+- **Chỗ còn yếu & chưa kiểm tra được (báo thẳng):**
+  - Chưa chạy thêm Critic Pass #3 sau lượt vá cuối cùng (đã tự mở 6 ảnh mới nhất xác nhận hết sạch lỗi P0/P1 nêu trên).
+  - Trong `Saturn-system`, camera `system3d` vẫn để `Sao Thổ` hơi sát mép trái ngăn thông tin `#sys-card` bên phải; nhãn vệ tinh nhỏ (`Dione`/`Enceladus`/`Tethys`) đôi khi chạm nét leader line của vòng radar.
+  - Tinh vân `M16` ở chế độ `orbit`/`cockpit` còn hơi tối và trầm so với độ sáng hành tinh; một vài chuỗi phụ bên trong `TP.HCM → Earth/Sun/Saturn` còn giữ tên tiếng Anh.
+  - Tỉ lệ khung hình mặc định giữa `orbit3d` (~65%) và `cockpit3d` (~35%) chưa ép cùng một cỡ cố định cho mọi thiên thể.
+  - Chưa kiểm thử trực tiếp trên **điện thoại thật** (cử chỉ chụm 2 ngón qua điểm nối, nút Back phần cứng Android, vùng an toàn notch, hiệu năng WebView).
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-266-calm-card` (CHƯA gộp vào `main`)
 
 **Luật Git:** TUYỆT ĐỐI KHÔNG push, merge hay đẩy đè lên `main` (`origin/main` giữ nguyên tại `3b6b36f`). Nhánh này tạo từ `origin/main` (`3b6b36f`) và đã gộp sạch `origin/feat/sky-265-close-fix` (`432e19f`). Chỉ đẩy lên `origin/feat/sky-266-calm-card`.

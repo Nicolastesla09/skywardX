@@ -24,32 +24,6 @@
   display: none !important;
 }
 
-/* True Zen mode: hide EVERY overlay cleanly (0% ghosting), center exit-eye button on meridian */
-#radar-hud.rh-zen .rh-name-pill,
-#radar-hud.rh-zen .rh-explain {
-  display: none !important;
-}
-#radar-hud.rh-zen .rh-svg,
-#radar-hud.rh-zen .rh-callouts {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-  transition: none !important;
-}
-body.rh-zen-active #sky-hud-left,
-body.rh-zen-active #sky-right-rail,
-body.rh-zen-active #orbit-controls,
-body.rh-zen-active #spin-ctl,
-body.rh-zen-active #orb-hint,
-body.rh-zen-active #ck-hint,
-body.rh-zen-active #toast {
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-#radar-hud.rh-zen .rh-eye-btn {
-  opacity: 0.88;
-}
-
 /* Hide radar HUD & dim backdrop cleanly whenever the detail profile modal is open */
 body.rh-detail-open #radar-hud,
 body.rh-detail-open #orb-hint,
@@ -71,7 +45,6 @@ body.rh-detail-open #sky-stage::after {
 }
 
 /* Hide transient orbit hint & toast while reading a metric explanation */
-body.rh-zen-active #toast,
 body.rh-detail-open #toast,
 body.rh-explain-open #toast {
   display: none !important;
@@ -266,80 +239,7 @@ body.rh-explain-open #ck-hint {
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* Floating Object Name + Info + Eye controls */
-.rh-top-bar {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: calc(100% - 28px);
-  pointer-events: none;
-  z-index: 4;
-}
-.rh-name-pill {
-  pointer-events: auto;
-  min-height: 44px;
-  padding: 0 12px 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(223, 188, 114, 0.54);
-  background: rgba(5, 9, 17, 0.90);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #F4F0E8;
-  font-size: 13.5px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  white-space: nowrap;
-  max-width: min(340px, calc(100vw - 166px));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
-}
-.rh-name-pill:hover,
-.rh-name-pill:focus-visible {
-  border-color: var(--rh-gold);
-  outline: none;
-}
-.rh-name-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.rh-info-ico {
-  flex: 0 0 auto;
-  color: var(--rh-gold);
-  font-size: 15px;
-  line-height: 1;
-}
-.rh-eye-btn {
-  pointer-events: auto;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 999px;
-  border: 1px solid var(--rh-border);
-  background: rgba(5, 9, 17, 0.90);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: var(--rh-ice);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
-}
-.rh-eye-btn:hover,
-.rh-eye-btn:focus-visible {
-  border-color: var(--rh-gold);
-  color: var(--rh-gold);
-  outline: none;
-}
-
-/* Portrait phone tuning: clean non-overlapping bars clear of moon button & hero disc */
+/* Portrait phone tuning: clean non-overlapping bars clear of hero disc */
 @media (max-width: 520px) {
   .rh-callout {
     max-width: 168px;

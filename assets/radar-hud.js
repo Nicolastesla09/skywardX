@@ -499,21 +499,13 @@
     return out;
   }
 
-  /* ---------- 4. DOM Radar Ring Controller ---------- */
-  const EYE_OPEN_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 12s3.7-6.8 9.8-6.8 9.8 6.8 9.8 6.8-3.7 6.8-9.8 6.8S2.2 12 2.2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-  const EYE_OFF_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.4A10.7 10.7 0 0 1 12 5.2c6.1 0 9.8 6.8 9.8 6.8a18.2 18.2 0 0 1-3.1 4.1"/><path d="M6.3 6.3A17.8 17.8 0 0 0 2.2 12s3.7 6.8 9.8 6.8a10 10 0 0 0 3.7-.7"/></svg>';
-
+  /* ---------- 4. DOM Radar Ring Controller (SKY-267: unified across orbit3d, cockpit3d arrived, system3d; single #btn-immersive toggle) ---------- */
   const state = {
     root: null,
     svg: null,
     calloutsWrap: null,
-    topBar: null,
-    nameBtn: null,
-    nameTxt: null,
-    eyeBtn: null,
     explainEl: null,
     explainTxt: null,
-    zen: false,
     activeKey: "",
     lastTargetId: "",
     lastLang: "",
@@ -543,30 +535,6 @@
     const calloutsWrap = global.document.createElement("div");
     calloutsWrap.className = "rh-callouts";
 
-    const topBar = global.document.createElement("div");
-    topBar.className = "rh-top-bar";
-
-    const nameBtn = global.document.createElement("button");
-    nameBtn.type = "button";
-    nameBtn.id = "rh-btn-info";
-    nameBtn.className = "rh-name-pill";
-    const nameTxt = global.document.createElement("span");
-    nameTxt.className = "rh-name-text";
-    const ico = global.document.createElement("span");
-    ico.className = "rh-info-ico";
-    ico.textContent = "ⓘ";
-    ico.setAttribute("aria-hidden", "true");
-    nameBtn.append(nameTxt, ico);
-
-    const eyeBtn = global.document.createElement("button");
-    eyeBtn.type = "button";
-    eyeBtn.id = "rh-btn-eye";
-    eyeBtn.className = "rh-eye-btn";
-    eyeBtn.innerHTML = EYE_OPEN_SVG;
-    eyeBtn.setAttribute("aria-pressed", "false");
-
-    topBar.append(nameBtn, eyeBtn);
-
     const explainEl = global.document.createElement("div");
     explainEl.id = "rh-explain";
     explainEl.className = "rh-explain";
@@ -585,25 +553,12 @@
     });
     explainEl.append(explainTxt, explainClose);
 
-    nameBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (state.hooks && typeof state.hooks.onOpenDetail === "function") state.hooks.onOpenDetail();
-    });
-    eyeBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      toggleZen();
-    });
-
-    root.append(svg, calloutsWrap, topBar, explainEl);
+    root.append(svg, calloutsWrap, explainEl);
     stage.appendChild(root);
 
     state.root = root;
     state.svg = svg;
     state.calloutsWrap = calloutsWrap;
-    state.topBar = topBar;
-    state.nameBtn = nameBtn;
-    state.nameTxt = nameTxt;
-    state.eyeBtn = eyeBtn;
     state.explainEl = explainEl;
     state.explainTxt = explainTxt;
     return root;
@@ -627,19 +582,6 @@
     } else {
       state.explainEl.hidden = true;
     }
-  }
-
-  function toggleZen(forceVal) {
-    state.zen = typeof forceVal === "boolean" ? forceVal : !state.zen;
-    if (!state.root) return;
-    state.root.classList.toggle("rh-zen", state.zen);
-    if (global.document.body) global.document.body.classList.toggle("rh-zen-active", state.zen);
-    state.eyeBtn.innerHTML = state.zen ? EYE_OFF_SVG : EYE_OPEN_SVG;
-    state.eyeBtn.setAttribute("aria-pressed", state.zen ? "true" : "false");
-    const en = state.hooks && state.hooks.getLang() === "en";
-    state.eyeBtn.setAttribute("aria-label", state.zen ? (en ? "Show radar HUD" : "Hiện thông số") : (en ? "Hide HUD to admire" : "Ẩn thông số để ngắm"));
-    state.eyeBtn.title = state.eyeBtn.getAttribute("aria-label");
-    if (state.zen) setActiveMetric("");
   }
 
   function buildCallouts(obj, lang) {
@@ -671,18 +613,40 @@
     if (state.activeKey) setActiveMetric("");
   }
 
+  function getStageObstacles(stage) {
+    const out = [];
+    if (!stage) return out;
+    const sr = stage.getBoundingClientRect();
+    const ids = ["sys-card", "sky-right-rail", "sky-hud-left", "cockpit-controls", "orbit-controls", "system-controls", "spin-ctl"];
+    for (const id of ids) {
+      const el = global.document.getElementById(id);
+      if (!el || el.hidden || el.classList.contains("hidden")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      out.push({ left: r.left - sr.left, top: r.top - sr.top, right: r.right - sr.left, bottom: r.bottom - sr.top });
+    }
+    return out;
+  }
+
   function renderFrame() {
     if (!state.hooks || !state.root) return;
-    const active = state.hooks.isActive();
+    const shell = global.document.getElementById("phone-shell");
+    const immersive = !!(shell && shell.classList.contains("immersive"));
     const detEl = global.document.getElementById("detail-sheet");
     const detOpen = !!(detEl && !detEl.classList.contains("hidden"));
-    if (global.document.body) global.document.body.classList.toggle("rh-detail-open", detOpen && active);
-    if (!active) {
+    const sysCardEl = global.document.getElementById("sys-card");
+    const sysCardOpen = !!(sysCardEl && !sysCardEl.hidden && !sysCardEl.classList.contains("hidden"));
+    const portrait = (global.innerWidth || 0) <= 520;
+    const active = !immersive && state.hooks.isActive();
+
+    if (global.document.body) global.document.body.classList.toggle("rh-detail-open", detOpen && !immersive);
+    if (!active || (portrait && (detOpen || sysCardOpen))) {
       state.root.hidden = true;
       state.lastTargetId = "";
       if (global.document.body) {
-        global.document.body.classList.remove("rh-zen-active", "rh-explain-open", "rh-detail-open");
+        global.document.body.classList.remove("rh-explain-open");
       }
+      if (immersive && state.activeKey) setActiveMetric("");
       return;
     }
     const obj = state.hooks.getTarget();
@@ -693,21 +657,38 @@
     const stage = global.document.getElementById("sky-stage");
     const cw = (stage && stage.clientWidth) || global.innerWidth;
     const ch = (stage && stage.clientHeight) || global.innerHeight;
-    const cx = cw * 0.5;
-    const cy = ch * 0.5;
+
+    // Read REAL projected screen center & radius from 3D engine (for orbit3d, cockpit3d arrived, system3d)
+    const proj = typeof state.hooks.getProjection === "function" ? state.hooks.getProjection() : null;
+    if (proj && proj.visible === false) {
+      state.root.hidden = true;
+      return;
+    }
+    let cx = cw * 0.5;
+    let cy = ch * 0.5;
+    let objR;
+    let zoomedIn = false;
+    if (proj && Number.isFinite(proj.cx) && Number.isFinite(proj.cy) && Number.isFinite(proj.objR)) {
+      cx = proj.cx;
+      cy = proj.cy;
+      objR = Math.max(12, proj.objR);
+      zoomedIn = !!proj.zoomedIn && !portrait;
+    } else {
+      const dist = Math.max(1.03, Number(state.hooks.getOrbitDist()) || 3.2);
+      const extent = Number(state.hooks.getExtent()) || 1.0;
+      const fovRad = 46 * Math.PI / 180;
+      const focalPx = (ch * 0.5) / Math.tan(fovRad * 0.5);
+      const sinA = Math.min(0.995, extent / Math.max(extent + 0.02, dist));
+      objR = Math.tan(Math.asin(sinA)) * focalPx;
+      zoomedIn = dist < Math.max(1.9, extent * 1.85) && !portrait;
+    }
 
     const wasHidden = state.root.hidden;
     state.root.hidden = false;
     { const ckh = global.document.getElementById("ck-hint"); if (ckh) ckh.remove(); }
     state.root.setAttribute("aria-label", en ? `Radar info for ${state.hooks.getTitle(obj)}` : `Thông số radar của ${state.hooks.getTitle(obj)}`);
 
-    const title = state.hooks.getTitle(obj);
-    if (state.nameTxt.textContent !== title) state.nameTxt.textContent = title;
-    state.nameBtn.setAttribute("aria-label", en ? `Open full profile for ${title}` : `Mở hồ sơ đầy đủ của ${title}`);
-    state.eyeBtn.setAttribute("aria-label", state.zen ? (en ? "Show radar HUD" : "Hiện thông số") : (en ? "Hide HUD to admire" : "Ẩn thông số để ngắm"));
-    state.eyeBtn.title = state.eyeBtn.getAttribute("aria-label");
-
-    const sig = `${obj.id}:${lang}:${(global.innerHeight <= 400 && global.innerWidth > global.innerHeight) ? "s" : (global.innerWidth <= 520 ? "c" : "d")}`;
+    const sig = `${obj.id}:${lang}:${(global.innerHeight <= 400 && global.innerWidth > global.innerHeight) ? "s" : (portrait ? "c" : "d")}`;
     if (sig !== state.lastTargetId || wasHidden) {
       state.lastTargetId = sig;
       buildCallouts(obj, lang);
@@ -716,29 +697,13 @@
       state.root.classList.add("rh-entering");
     }
 
-    // Compute projected object radius from orbit camera distance & FOV (46 deg)
-    const dist = Math.max(1.03, Number(state.hooks.getOrbitDist()) || 3.2);
-    const extent = Number(state.hooks.getExtent()) || 1.0;
-    const fovRad = 46 * Math.PI / 180;
-    const focalPx = (ch * 0.5) / Math.tan(fovRad * 0.5);
-    const sinA = Math.min(0.995, extent / Math.max(extent + 0.02, dist));
-    const objR = Math.tan(Math.asin(sinA)) * focalPx;
-
-    const portrait = cw <= 520;
     const shortLand = cw > ch && ch <= 480;
-    const maxRingR = Math.max(56, Math.min(cw * (portrait ? 0.36 : 0.42), ch * (shortLand ? 0.34 : 0.375)));
-    const minRingR = portrait ? 64 : (shortLand ? 54 : 84);
+    const maxRingR = Math.max(54, Math.min(cw * (portrait ? 0.36 : 0.44), ch * (shortLand ? 0.34 : 0.43)));
+    const minRingR = portrait ? 62 : (shortLand ? 52 : 58);
     const ringR = Math.max(minRingR, Math.min(maxRingR, objR * 1.12));
-    const zoomedIn = dist < Math.max(1.9, extent * 1.85) && !shortLand && !portrait;
+    if (shortLand) zoomedIn = true;
 
-    // Position top name pill neatly above the ring (never kissing north tick or overlapping moon button!)
-    if (state.topBar) {
-      const minTop = portrait ? 104 : (shortLand ? 6 : 16);
-      const pillY = Math.max(minTop, Math.min(cy - ringR - 58, ch * (portrait ? 0.24 : 0.28)));
-      state.topBar.style.top = `${pillY.toFixed(1)}px`;
-    }
-
-    // Draw thin graduated ring + ticks (hidden when zoomed close to surface so dots never stab onto continents!)
+    // Draw thin graduated ring + ticks anchored to REAL screen center (cx, cy)
     state.svg.setAttribute("viewBox", `0 0 ${cw} ${ch}`);
     const parts = [];
     if (!zoomedIn && !portrait) {
@@ -753,13 +718,16 @@
       }
     }
 
-    // Position callouts neatly around ring (capped close to ring on widescreen; docked clear of disk on mobile)
+    // Position callouts neatly around (cx, cy), avoiding cards, right rail & bottom bars!
     const n = state.metrics.length;
     const btns = state.calloutsWrap.children;
-    const topSafe = portrait ? 156 : (shortLand ? 48 : 118);
-    const botSafe = portrait ? 152 : (shortLand ? 10 : 118);
-    const sideSafe = portrait ? 10 : (shortLand ? 12 : 20);
-    const rightRailSafe = (!portrait && !shortLand && cw >= 640) ? 168 : sideSafe;
+    const topSafe = portrait ? 132 : (shortLand ? 48 : 68);
+    const botSafe = portrait ? 196 : (shortLand ? 68 : 94);
+    const sideSafe = portrait ? 10 : (shortLand ? 12 : 18);
+    const rightRailSafe = (!portrait && !shortLand && cw >= 640) ? 140 : sideSafe;
+    const obstacles = getStageObstacles(stage);
+    const bounds = { minX: sideSafe, maxX: cw - rightRailSafe, minY: topSafe, maxY: ch - botSafe };
+    const avoidFn = global.SkyOneSpace && global.SkyOneSpace.avoidObstacleRect;
 
     const angleTables = {
       1: [-28],
@@ -784,7 +752,7 @@
 
       const bw = Math.min(btn.offsetWidth || (portrait ? 126 : 156), cw * 0.44);
       const bh = btn.offsetHeight || 44;
-      const maxSpread = portrait ? 18 : Math.min(118, cw * 0.095);
+      const maxSpread = portrait ? 18 : Math.min(104, cw * 0.085);
       const lead = zoomedIn ? 14 : (shortLand ? 18 : maxSpread);
 
       let lx, ly;
@@ -792,7 +760,6 @@
         lx = isLeft ? sideSafe : (cw - rightRailSafe - bw);
         ly = cy + Math.sin(rad) * Math.min(ch * (shortLand ? 0.25 : 0.28), ringR * 0.85) - bh * 0.5;
       } else if (portrait) {
-        // Place portrait metrics clearly ABOVE (upper 2) & BELOW (lower 2) the central disk
         lx = isLeft ? sideSafe : (cw - sideSafe - bw);
         ly = Math.sin(rad) < 0 ? topSafe : (ch - botSafe - bh);
       } else {
@@ -804,6 +771,12 @@
 
       lx = Math.max(sideSafe, Math.min(cw - (isLeft ? sideSafe : rightRailSafe) - bw, lx));
       ly = Math.max(topSafe, Math.min(ch - botSafe - bh, ly));
+      if (avoidFn && !portrait) {
+        let box = { x: lx, y: ly, w: bw, h: bh };
+        for (const obs of obstacles) box = avoidFn(box, obs, bounds);
+        lx = Math.max(sideSafe, Math.min(cw - sideSafe - bw, box.x));
+        ly = Math.max(topSafe, Math.min(ch - botSafe - bh, box.y));
+      }
       (isLeft ? placedLeft : placedRight).push({ btn, ax, ay, lx, ly, bw, bh, isLeft });
     }
 
@@ -1007,8 +980,6 @@
     buildRadarMetrics,
     attach,
     renderFrame,
-    toggleZen,
-    isZen: () => state.zen,
     setActiveMetric,
     enhanceDetailSheet,
   };

@@ -1,0 +1,271 @@
+/* SKY-267: Unified visual language across orbit3d (Bề mặt), cockpit3d (Du hành), and system3d (Vũ trụ).
+   - Single hide/show HUD control: #btn-immersive hides #radar-hud too.
+   - Identical right-rail anchor buttons (#btn-immersive, #btn-red-night, #btn-toggle-fullscreen) across all 3 modes (Basic & Pro).
+   - Identical calm glass bottom dock styling across all 3 modes, zero right-edge overflow. */
+
+/* Immersive mode (#btn-immersive) is the SINGLE toggle to hide radar ring, callouts, and explanation popover */
+.phone-shell.immersive #radar-hud,
+.phone-shell.immersive #rh-explain {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Reveal shared top-right anchor buttons identically in all 3 3D modes (even in Basic UI!) */
+html.os-3d #sky-right-rail #btn-immersive,
+html.os-3d #sky-right-rail #btn-red-night,
+html.os-3d #sky-right-rail #btn-toggle-fullscreen {
+  display: flex !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  border-radius: 10px !important;
+  background: rgba(8, 12, 20, 0.86) !important;
+  border: 1px solid rgba(223, 188, 114, 0.38) !important;
+  color: #F4F0E8 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html.os-3d #sky-right-rail #btn-immersive { order: 1 !important; }
+html.os-3d #sky-right-rail #btn-red-night {
+  order: 2 !important;
+  border-color: rgba(244, 240, 232, 0.34) !important;
+  color: #F4F0E8 !important;
+}
+html.os-3d #sky-right-rail #btn-red-night[aria-pressed="true"] {
+  border-color: #ff6b5c !important;
+  background: rgba(108, 20, 16, 0.92) !important;
+  color: #ffd5ce !important;
+}
+html.os-3d #sky-right-rail #btn-toggle-fullscreen { order: 3 !important; }
+html.os-3d #sky-stage.sk-wide #sky-right-rail {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+  width: 116px !important;
+}
+html.os-3d #sky-stage.sk-wide #sky-right-rail > #btn-immersive,
+html.os-3d #sky-stage.sk-wide #sky-right-rail > #btn-red-night,
+html.os-3d #sky-stage.sk-wide #sky-right-rail > #btn-toggle-fullscreen {
+  width: 100% !important;
+  height: 34px !important;
+}
+html.os-3d #sky-stage.sk-wide #sky-right-rail > #btn-guide {
+  display: none !important;
+}
+/* Ensure #sky-rail-scroll stays cleanly aligned right underneath the 3 shared anchor buttons, never overflowing right */
+html.os-3d #sky-right-rail {
+  max-width: calc(100% - 16px) !important;
+  box-sizing: border-box;
+}
+html.os-3d #sky-rail-scroll {
+  grid-column: 1 / -1 !important;
+  order: 4 !important;
+  width: 100%;
+}
+
+/* On mobile portrait / compact width, keep 3 shared buttons in exact [👁][🌙][⛶] order */
+@media (max-width: 520px) {
+  html.os-3d #sky-right-rail {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 5px !important;
+    max-width: 162px !important;
+  }
+  html.os-3d #sky-right-rail #btn-immersive,
+  html.os-3d #sky-right-rail #btn-red-night,
+  html.os-3d #sky-right-rail #btn-toggle-fullscreen {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+  html.os-3d #sky-rail-scroll {
+    order: 4 !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+  }
+  html.os-3d #orb-target-name,
+  html.os-3d #ck-target-name {
+    max-width: 120px !important;
+  }
+}
+
+/* On short landscape (e.g. 773x337), keep [👁][🌙][⛶] order & compact bottom bar ALWAYS visible */
+@media (orientation: landscape) and (max-height: 480px) {
+  html.os-3d #sky-search-bar-wrap {
+    padding: 3px 10px !important;
+  }
+  html.os-3d #sky-search-bar-wrap #btn-open-search {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+  }
+  html.os-3d #sky-right-rail {
+    flex-direction: row !important;
+    align-items: center !important;
+  }
+  html.os-3d #sky-rail-scroll {
+    order: 4 !important;
+  }
+  html.os-3d #sky-right-rail #btn-immersive,
+  html.os-3d #sky-right-rail #btn-red-night,
+  html.os-3d #sky-right-rail #btn-toggle-fullscreen {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+  html.os-3d #cockpit-controls,
+  html.os-3d #orbit-controls,
+  html.os-3d #system-controls {
+    bottom: 4px !important;
+    padding: 3px 10px !important;
+    transform: translateY(0) !important;
+    max-height: 44px !important;
+    overflow: hidden !important;
+  }
+  html.os-3d #cockpit-controls .sk-body,
+  html.os-3d #orbit-controls .sk-body,
+  html.os-3d #system-controls .sk-body {
+    display: none !important;
+  }
+}
+
+/* Unified bottom dock visual frame across cockpit3d, orbit3d, system3d */
+html.os-3d #cockpit-controls,
+html.os-3d #orbit-controls,
+html.os-3d #system-controls {
+  background: rgba(7, 10, 17, 0.92) !important;
+  border-color: rgba(223, 188, 114, 0.42) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Hide "Soi 3D" inside cockpit when already arrived at the object */
+html.os-ck-arrived #ck-btn-orbit {
+  display: none !important;
+}
+
+/* Unified crisp profile button label across all 3 bottom bars */
+#ck-btn-info,
+#orb-btn-info,
+#sys-btn-profile {
+  min-height: 32px;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgba(223, 188, 114, 0.42) !important;
+  background: rgba(223, 188, 114, 0.12) !important;
+  color: #F4F0E8 !important;
+  font: 600 12px/1 "Be Vietnam Pro", system-ui, sans-serif !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#ck-btn-info:hover,
+#orb-btn-info:hover,
+#sys-btn-profile:hover {
+  border-color: #DFBC72 !important;
+  color: #DFBC72 !important;
+}
+
+/* Prevent arrival toast from colliding with search bar or bottom spin widget */
+html.os-3d #spin-ctl {
+  z-index: 18;
+}
+html.os-3d .phone-shell:has(#cockpit-controls:not(.hidden)) #toast,
+html.os-3d .phone-shell:has(#orbit-controls:not(.hidden)) #toast,
+html.os-3d .phone-shell:has(#system-controls:not(.hidden)) #toast {
+  top: 112px !important;
+  bottom: auto !important;
+  z-index: 44 !important;
+  max-width: min(440px, calc(100vw - 32px));
+}
+@media (max-width: 520px) {
+  html.os-3d .phone-shell:has(#cockpit-controls:not(.hidden)) #toast,
+  html.os-3d .phone-shell:has(#orbit-controls:not(.hidden)) #toast,
+  html.os-3d .phone-shell:has(#system-controls:not(.hidden)) #toast {
+    top: 196px !important;
+    font-size: 11px !important;
+    padding: 4px 10px !important;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  html.os-3d .phone-shell:has(#cockpit-controls:not(.hidden)) #toast,
+  html.os-3d .phone-shell:has(#orbit-controls:not(.hidden)) #toast,
+  html.os-3d .phone-shell:has(#system-controls:not(.hidden)) #toast {
+    top: 86px !important;
+    font-size: 11px !important;
+    padding: 3px 9px !important;
+  }
+}
+
+/* Keep #orb-btn-info & #ck-btn-info & close × ALWAYS visible (never clipped by long names like M16 or SgrA*) */
+html.os-3d #orbit-controls .sk-head > div,
+html.os-3d #cockpit-controls .sk-head > div {
+  flex-shrink: 0 !important;
+}
+html.os-3d #orb-btn-target-header,
+html.os-3d #ck-btn-target-route {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+html.os-3d #orb-target-name,
+html.os-3d #ck-target-name {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html.os-3d #orbit-controls #orb-peek-meta {
+  max-width: 112px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Keep #sys-peek readable beside #sys-btn-profile on system3d peek bar */
+html.os-3d #system-controls .sk-head {
+  gap: 6px;
+}
+html.os-3d #system-controls #sys-peek {
+  min-width: 72px;
+}
+html.os-3d #system-controls:not([data-snap="full"]):not([data-snap="mid"]) #film-open,
+html.os-3d #system-controls:not([data-snap="full"]):not([data-snap="mid"]) #cos-open {
+  display: none !important;
+}
+
+/* Red night-vision parity: TRUE luminance-only crimson filter (G=0, B=0 — zero yellow/green/magenta shift!)
+   Note: .night-vision is toggled on <body> (and sometimes <html>), while .os-3d is on <html>. Match BOTH! */
+html.os-3d .night-vision #sky-webgl-canvas,
+html.os-3d .night-vision #sky-canvas,
+html.os-3d.night-vision #sky-webgl-canvas,
+html.os-3d.night-vision #sky-canvas {
+  filter: url(#os-crimson) brightness(0.92) !important;
+}
+html.os-3d .night-vision #sky-right-rail #btn-immersive,
+html.os-3d .night-vision #sky-right-rail #btn-toggle-fullscreen,
+html.os-3d.night-vision #sky-right-rail #btn-immersive,
+html.os-3d.night-vision #sky-right-rail #btn-toggle-fullscreen,
+.night-vision #ck-btn-info,
+.night-vision #orb-btn-info,
+.night-vision #sys-btn-profile {
+  background: rgba(24, 4, 4, 0.92) !important;
+  border-color: rgba(214, 72, 58, 0.56) !important;
+  color: #ffbeb4 !important;
+}
+html.os-3d .night-vision #sky-right-rail #btn-red-night,
+html.os-3d.night-vision #sky-right-rail #btn-red-night {
+  background: #6c1410 !important;
+  border-color: #ff6b5c !important;
+  color: #ffd5ce !important;
+}

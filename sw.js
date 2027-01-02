@@ -225,6 +225,8 @@ const CORE_ASSETS = [
   "./assets/radar-hud.js",
   "./assets/calm-card.css",
   "./assets/calm-card.js",
+  "./assets/one-space.css",
+  "./assets/one-space.js",
   "./app/astronomy/dso-morph.js",
   "./app/astronomy/dso-extra.js",
   "./assets/dso-render.js",

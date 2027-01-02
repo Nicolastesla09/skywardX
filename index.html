@@ -885,6 +885,7 @@
   <link rel="stylesheet" href="./assets/exo.css" />
   <link rel="stylesheet" href="./assets/sky-card.css" />
   <link rel="stylesheet" href="./assets/panel-drag.css" />
+  <link rel="stylesheet" href="./assets/ar-camera.css" />
   <link rel="stylesheet" href="./assets/time-transport.css" />
   <link rel="stylesheet" href="./assets/voice.css" />
   <link rel="stylesheet" href="./assets/spin-control.css" />
@@ -999,12 +1000,11 @@
             <canvas id="sky-webgl-canvas"></canvas>
             <canvas id="sky-canvas"></canvas>
             <!-- SKY-054: replaying a sky event that is over (or watching one ahead of time) -->
-            <!-- SKY-080: Camera AR — the live camera under the dome -->
-            <div id="ar-bar" class="ar-bar glass-hud" hidden role="status">
-              <span id="ar-hint" class="ar-hint">📷 Kéo để khớp sao với cảnh thật · chụm để chỉnh cỡ</span>
-              <button id="ar-flip" type="button" class="ar-btn" aria-label="Đổi camera trước / sau">🔄</button>
-              <button id="ar-reset" type="button" class="ar-btn" aria-label="Căn lại từ đầu">🎯</button>
-              <button id="ar-x" type="button" class="ar-btn" aria-label="Tắt camera">✕</button>
+            <!-- SKY-259: iPhone-inspired Camera AR controls (mounted by assets/ar-camera.js) -->
+            <div id="ar-bar" class="ar-bar" hidden role="region">
+              <button id="ar-flip" type="button" class="ar-btn" aria-label="Đổi camera trước và sau"></button>
+              <button id="ar-reset" type="button" class="ar-btn" aria-label="Đặt lại góc căn"></button>
+              <button id="ar-x" type="button" class="ar-btn" aria-label="Đóng camera"></button>
             </div>
             <!-- SKY-081: 🧭 Đi theo sao — walk a locked bearing by a bright star -->
             <div id="sn-bar" class="sn-bar glass-hud" hidden role="status" aria-live="polite">
@@ -3610,6 +3610,7 @@
   <script src="./assets/dso/manifest.js"></script>
   <script src="./assets/nebula/list.js"></script>
   <script src="./assets/nebula/volumetric.mjs"></script>
+  <script src="./assets/ar-camera.js"></script>
   <script src="./app/astronomy/dso-morph.js"></script>
   <script src="./app/astronomy/dso-extra.js"></script>
   <script src="./assets/dso-render.js"></script>
@@ -7202,13 +7203,14 @@
       function showToast(msg, ms) {
         const el = $("toast");
         if (!el) return;
+        el.classList.remove("toast-wrap");
         el.textContent = msg;
         el.classList.remove("opacity-0", "translate-y-3");
         el.classList.add("opacity-100", "translate-y-0");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
           el.classList.add("opacity-0", "translate-y-3");
-          el.classList.remove("opacity-100", "translate-y-0");
+          el.classList.remove("opacity-100", "translate-y-0", "toast-wrap");
         }, ms || 2400);
       }
 
@@ -15753,7 +15755,7 @@
             age: 0,
             life: 0.55 + Math.random() * 0.45,
             len: 32 + Math.random() * 38,
-            color: hero && hero.active ? "#4AC29A" : "#FFF4D6",
+            color: hero && hero.active ? (state.cameraOn ? "#D9F7EE" : "#4AC29A") : "#FFF4D6",
           });
         }
 
@@ -18378,21 +18380,32 @@
         return "";
       }
       function snapGrab() {
+        const showSky = !(state.cameraOn && window.SkyARCamera && !window.SkyARCamera.isOverlayOn());
         const E = window.SkyWebGLEngine;
-        const gl = E && E.getCompositeSource ? E.getCompositeSource(state.activeTab === "sky") : null;
-        const top = typeof canvas !== "undefined" && canvas && canvas.width > 1 && getComputedStyle(canvas).display !== "none" && getComputedStyle(canvas).visibility !== "hidden" ? canvas : null;
-        const w = (gl && gl.width > 1 ? gl.width : top ? top.width : 0), h = (gl && gl.height > 1 ? gl.height : top ? top.height : 0);
+        const gl = showSky && E && E.getCompositeSource ? E.getCompositeSource(state.activeTab === "sky") : null;
+        const top = showSky && typeof canvas !== "undefined" && canvas && canvas.width > 1 && getComputedStyle(canvas).display !== "none" && getComputedStyle(canvas).visibility !== "hidden" ? canvas : null;
+        const v = $("ar-video");
+        const camReady = (typeof isPrivateMySky !== "function" || !isPrivateMySky()) && state.cameraOn && v && v.videoWidth > 0;
+        const stageEl = $("sky-stage");
+        const rect = stageEl && stageEl.getBoundingClientRect ? stageEl.getBoundingClientRect() : null;
+        const sw = (typeof cw === "number" && cw > 0) ? cw : (rect ? Math.round(rect.width) : 0);
+        const sh = (typeof ch === "number" && ch > 0) ? ch : (rect ? Math.round(rect.height) : 0);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const camScale = (camReady && sw > 0 && sh > 0)
+          ? Math.max(dpr, Math.min(1920 / Math.max(sw, sh), Math.min(v.videoWidth / sw, v.videoHeight / sh)))
+          : 1;
+        const camW = camReady ? (sw > 0 && sh > 0 ? Math.round(sw * camScale) : v.videoWidth) : 0;
+        const camH = camReady ? (sw > 0 && sh > 0 ? Math.round(sh * camScale) : v.videoHeight) : 0;
+        const w = (gl && gl.width > 1 ? gl.width : top ? top.width : camW);
+        const h = (gl && gl.height > 1 ? gl.height : top ? top.height : camH);
         if (!w || !h) return null;
         const c = document.createElement("canvas"); c.width = w; c.height = h;
         const x = c.getContext("2d"); if (!x) return null;
         x.fillStyle = "#07090F"; x.fillRect(0, 0, w, h);
         SNAP.cam = false;
-        if (typeof isPrivateMySky !== "function" || !isPrivateMySky()) {
-          const v = $("ar-video");   // SKY-080: the live camera picture, cropped the way the stage shows it
-          if (state.cameraOn && v && v.videoWidth > 0) {
-            const sc = Math.max(w / v.videoWidth, h / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
-            try { x.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh); SNAP.cam = true; } catch (e) { /* no frame yet */ }
-          }
+        if (camReady) {
+          const sc = Math.max(w / v.videoWidth, h / v.videoHeight), dw = v.videoWidth * sc, dh = v.videoHeight * sc;
+          try { x.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh); SNAP.cam = true; } catch (e) { /* no frame yet */ }
         }
         if (gl && gl.width > 1) x.drawImage(gl, 0, 0, w, h);
         if (top) x.drawImage(top, 0, 0, w, h);
@@ -18449,28 +18462,36 @@
       }
       function snapRenderUi() {
         const en = state.lang !== "vi";
-        setTxt("snap-h", en ? "📸 This moment" : "📸 Khoảnh khắc");
-        setTxt("snap-place-lbl", en ? "📍 Show the place" : "📍 Ghi địa điểm");
-        setTxt("snap-share", en ? "📤 Share" : "📤 Chia sẻ");
-        setTxt("snap-save", en ? "⬇ Save" : "⬇ Lưu ảnh");
-        setTxt("snap-link", en ? "🔗 Copy link" : "🔗 Sao chép link");
+        const ic = window.SkyARCamera && window.SkyARCamera.SNAP_ICONS ? window.SkyARCamera.SNAP_ICONS : null;
+        const setHtml = (id, svg, txt) => {
+          const el = $(id);
+          if (!el) return;
+          if (svg) el.innerHTML = svg + "<span>" + txt + "</span>";
+          else el.textContent = txt;
+        };
+        setHtml("snap-h", ic ? ic.camera : "", en ? "This moment" : "Khoảnh khắc");
+        setHtml("snap-place-lbl", ic ? ic.pin : "", en ? "Show the place" : "Ghi địa điểm");
+        setHtml("snap-share", ic ? ic.share : "", en ? "Share" : "Chia sẻ");
+        setHtml("snap-save", ic ? ic.save : "", en ? "Save" : "Lưu ảnh");
+        setHtml("snap-link", ic ? ic.link : "", en ? "Copy link" : "Sao chép link");
         { const l = $("snap-link"); if (l) l.hidden = !SNAP.link; }
         { const h = $("thud-btn-share"); if (h) h.setAttribute("aria-label", en ? "Share" : "Chia sẻ"); }
         { const u = $("snap-url"); if (u) u.setAttribute("aria-label", en ? "Link to this view" : "Liên kết tới cảnh này"); }
         const pl = $("snap-place"); if (pl) { pl.setAttribute("aria-checked", String(SNAP.withPlace)); pl.hidden = isPrivateMySky() || !(state.profile.locName || "").trim(); }
         const img = $("snap-img"); if (img) img.alt = SNAP.cap ? SNAP.cap.title + " · " + SNAP.cap.line : "";
       }
-      async function snapOpen() {
+      async function snapOpen(preShot) {
         if (isPrivateMySky() && window.SkyMySkyExport && window.SkyMySkyExport.openModal) {
           window.SkyMySkyExport.openModal(window.SkyMySkySession.getState(), state.lang);
           return;
         }
-        const en = state.lang !== "vi";
-        SNAP.base = snapGrab();
+        if (window.SkyARCamera && window.SkyARCamera.setAndroidNote) window.SkyARCamera.setAndroidNote("");
+        const en = state.lang !== "en" ? false : true;
+        SNAP.base = (preShot && preShot.canvas) ? preShot.canvas : snapGrab();
         if (!SNAP.base) { showToast(en ? "Could not take the photo here." : "Không chụp được ở màn hình này."); return; }
-        SNAP.title = snapTitle();
-        SNAP.withPlace = isPrivateMySky() ? false : window.SkySnap.placeByDefault(state.profile.locSource);
-        SNAP.link = shareLink();
+        SNAP.title = (preShot && preShot.title != null) ? preShot.title : snapTitle();
+        SNAP.withPlace = (preShot && preShot.withPlace != null) ? preShot.withPlace : (isPrivateMySky() ? false : window.SkySnap.placeByDefault(state.profile.locSource));
+        SNAP.link = (preShot && preShot.link != null) ? preShot.link : shareLink();
         { const u = $("snap-url"); if (u) { u.hidden = true; u.value = ""; } }
         if (typeof guideHideOffer === "function") guideHideOffer();
         await snapCompose();
@@ -18478,13 +18499,20 @@
         const sh = $("snap-sheet"); if (sh) sh.hidden = false;
         const b = $("snap-share"); if (b) b.focus();
       }
-      function snapClose() { const sh = $("snap-sheet"); if (sh) sh.hidden = true; }
+      function snapClose() {
+        const sh = $("snap-sheet"); if (sh) sh.hidden = true;
+        if (window.SkyARCamera && window.SkyARCamera.setAndroidNote) window.SkyARCamera.setAndroidNote("");
+      }
       function snapName() {
         if (isPrivateMySky()) return "skywardx-sky.png";
         return window.SkySnap.fileName(getSimDate().getTime(), obsTz());
       }
       async function snapSave() {
         await SNAP.ready;
+        if (window.SkyARCamera && window.SkyARCamera.isNativeAndroid && window.SkyARCamera.isNativeAndroid()) {
+          window.SkyARCamera.setAndroidNote(window.SkyARCamera.labelsFor(state.lang).androidNoSave);
+          return;
+        }
         const a = document.createElement("a"); a.download = snapName(); a.href = SNAP.url; document.body.appendChild(a); a.click(); a.remove();
         showToast(state.lang !== "vi" ? "Photo saved" : "Đã lưu ảnh");
         snapClose();
@@ -18647,24 +18675,21 @@
         arSyncFov(); arSave();
       }
       function arHint() {
-        const en = state.lang === "en";
-        setTxt("ar-hint", en ? "📷 Drag to put the stars on the real view · pinch to fit" : "📷 Kéo để khớp sao với cảnh thật · chụm để chỉnh cỡ");
-        const r = $("ar-reset"); if (r) r.setAttribute("aria-label", en ? "Reset the alignment" : "Căn lại từ đầu");
-        const x = $("ar-x"); if (x) x.setAttribute("aria-label", en ? "Turn the camera off" : "Tắt camera");
-        const fl = $("ar-flip"); if (fl) fl.setAttribute("aria-label", en ? "Switch front / back camera" : "Đổi camera trước / sau");
+        if (window.SkyARCamera) window.SkyARCamera.syncLabels(state.lang);
       }
       function arCameraHelp(kind) {   // SKY-083: say why, and what to do
         const en = state.lang === "en", native = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
         let msg;
         if (!window.isSecureContext) msg = en ? "The camera only works over https." : "Camera chỉ chạy khi trang mở bằng https.";
         else if (kind === "blocked") msg = native
-          ? (en ? "📷 Camera is blocked: Android Settings → Apps → SkyWardX → Permissions → Camera → Allow." : "📷 Camera đang bị chặn: Cài đặt Android → Ứng dụng → SkyWardX → Quyền → Camera → Cho phép.")
-          : (en ? "📷 Camera is blocked for this site: tap the 🔒 by the address → Permissions → Camera → Allow, then reload. Also check the browser's own Camera permission in Android Settings → Apps."
-                : "📷 Trang đang bị chặn camera: bấm 🔒 cạnh địa chỉ → Quyền → Camera → Cho phép, rồi tải lại. Kiểm tra thêm quyền Camera của trình duyệt trong Cài đặt Android → Ứng dụng.");
-        else if (kind === "busy") msg = en ? "📷 The camera is busy — close the camera app or any video call, then try again." : "📷 Camera đang bận — đóng app camera hoặc cuộc gọi video rồi thử lại.";
-        else if (kind === "missing") msg = en ? "📷 No camera found for this view on this device." : "📷 Máy này không có camera phù hợp cho chế độ này.";
-        else msg = en ? "📷 The camera could not start. Try again, or reload the page." : "📷 Không mở được camera. Thử lại, hoặc tải lại trang.";
+          ? (en ? "Camera is blocked: Android Settings → Apps → SkyWardX → Permissions → Camera → Allow." : "Camera đang bị chặn: Cài đặt Android → Ứng dụng → SkyWardX → Quyền → Camera → Cho phép.")
+          : (en ? "Camera blocked. Tap the lock icon by the address → Permissions → Camera → Allow, then reload."
+                : "Camera bị chặn. Bấm biểu tượng khóa cạnh địa chỉ → Quyền → Camera → Cho phép, rồi tải lại.");
+        else if (kind === "busy") msg = en ? "The camera is busy — close the camera app or any video call, then try again." : "Camera đang bận — đóng app camera hoặc cuộc gọi video rồi thử lại.";
+        else if (kind === "missing") msg = en ? "No camera found for this view on this device." : "Máy này không có camera phù hợp cho chế độ này.";
+        else msg = en ? "The camera could not start. Try again, or reload the page." : "Không mở được camera. Thử lại, hoặc tải lại trang.";
         showToast(msg, 7000);
+        const _t = $("toast"); if (_t) _t.classList.add("toast-wrap");
       }
       function arFull(on) {   // SKY-084: the camera fills the screen; on a phone the browser's own bars go too
         const sh = $("phone-shell"); if (sh) sh.classList.toggle("ar-full", !!on);
@@ -18702,6 +18727,7 @@
           AR.ourCompass = false;
           if (!state.compassOn) { const b = $("btn-toggle-compass"); if (b) { b.click(); AR.ourCompass = true; } }
           if (typeof guideHideOffer === "function") guideHideOffer();
+          if (window.SkyARCamera) window.SkyARCamera.setOverlay(true, state.lang);
         }
         arHint();
         const bar = $("ar-bar"); if (bar) bar.hidden = false;
@@ -18714,6 +18740,7 @@
         if (v) { v.srcObject = null; v.classList.remove("active"); }
         const was = state.cameraOn;
         state.cameraOn = false;
+        if (window.SkyARCamera) window.SkyARCamera.setOverlay(true, state.lang);
         const bar = $("ar-bar"); if (bar) bar.hidden = true;
         if (AR.ourCompass && state.compassOn) state.compassOn = false;
         AR.ourCompass = false;
@@ -18721,7 +18748,29 @@
         arFull(false);
         tlSync();
       }
+      function arTakeSnap() {
+        const en = state.lang === "en";
+        const c = snapGrab();
+        if (!c) { showToast(en ? "Could not take the photo here." : "Không chụp được ở màn hình này."); return null; }
+        let dataUrl = "";
+        try { dataUrl = c.toDataURL("image/jpeg", 0.92); } catch (_) { dataUrl = ""; }
+        return {
+          canvas: c,
+          dataUrl,
+          title: snapTitle(),
+          withPlace: isPrivateMySky() ? false : window.SkySnap.placeByDefault(state.profile.locSource),
+          link: shareLink(),
+        };
+      }
       function arInit() {
+        if (window.SkyARCamera) {
+          window.SkyARCamera.mount({
+            getLang: () => state.lang,
+            onCalibrate: () => calibrateArSunMoon(),
+            onShutter: arTakeSnap,
+            onOpenLast: (shot) => snapOpen(shot),
+          });
+        }
         on("btn-chip-ar", "click", () => { if (state.activeTab !== "sky") switchTab("sky"); arStart(); });
         on("ar-x", "click", arStop);
         on("ar-flip", "click", () => arStart(AR.facing === "user" ? "environment" : "user"));   // SKY-082
@@ -20895,7 +20944,7 @@
           fpsCap: () => skyFpsCap(),
           myStar: () => { myStarCache = null; myStarRender(); return myStarCache; },
           snapLast: () => SNAP.base && SNAP.cap ? { w: SNAP.base.width, h: SNAP.base.height, title: SNAP.cap.title, line: SNAP.cap.line, lit: SNAP.lit, cam: !!SNAP.cam } : null,   // SKY-078
-          arState: () => ({ lastError: AR.lastError || null, facing: AR.facing, on: !!state.cameraOn, mode: state.skyMode, compass: !!state.compassOn, fov: state.fov, expectFov: arExpectFov(), cal: Object.assign({}, AR.cal), viewAz: state.viewAz, art: !!(state.showConstellationArt && !state.cameraOn) }),   // SKY-080
+          arState: () => ({ lastError: AR.lastError || null, facing: AR.facing, on: !!state.cameraOn, overlayOn: window.SkyARCamera ? window.SkyARCamera.isOverlayOn() : true, hasThumb: !!(window.SkyARCamera && window.SkyARCamera.getLastShot()), mode: state.skyMode, compass: !!state.compassOn, fov: state.fov, expectFov: arExpectFov(), cal: Object.assign({}, AR.cal), viewAz: state.viewAz, art: !!(state.showConstellationArt && !state.cameraOn) }),   // SKY-080 / SKY-259
           navState: () => ({ on: !!state.starNavOn, bearing: SN.bearing, followId: SN.obj ? SN.obj.id : null, course: SN.course, heading: state.phoneAz, dark: SN.dark, mins: SN.mins, target: SN.t ? { id: SN.t.id, name: SN.t.name, az: SN.t.az, alt: SN.t.alt, off: SN.t.off } : null }),   // SKY-081
           sysState: () => { const s = state.sys; const c = $("sys-card"); return { skyMode: state.skyMode, scale: s.prefs.scale, prefs: Object.assign({}, s.prefs), speed: s.speed, dir: s.dir, paused: s.paused, rate: sysRate(), focusId: s.focusId, selectedId: s.selectedId, ltpYear: s.ltpYear == null ? null : s.ltpYear, deepAge: s.deepAge == null ? null : s.deepAge, frameVis: s.frame ? Object.assign({}, s.frame.vis) : null, frameDeep: s.frame && s.frame.deep ? { orbit: s.frame.deep.orbit, sunAU: s.frame.deep.sunAU, disk: s.frame.deep.disk } : null, life: s.life ? { key: s.life.m.key, t: s.life.t, play: s.life.play } : null, uniXf: s.frame && s.frame.uniXf ? Object.assign({}, s.frame.uniXf) : null, embody: s.embody ? { kind: s.embody.kind, id: s.embody.id, look: s.embody.look } : null, embHud: !$("emb-hud").hidden, embCam: s.embody && s.embody.cam ? { dist: s.embody.cam.dist, lat: s.embody.cam.lat, lon: s.embody.cam.lon } : null, camLon: s.camLon, camLat: s.camLat, dist: s.dist, targetDist: s.targetDist, home: sysHomeDist(), orbitsReady: Object.keys(s.orbitMeta), cardVisible: !!(c && !c.classList.contains("hidden")) }; },
           sysScreen: () => JSON.parse(JSON.stringify(window.SkyWebGLEngine.getSystemScreen())),
@@ -27770,7 +27819,7 @@
         });
 
         on("btn-toggle-nightvis", "click", () => setNightVision(!state.nightVision));
-        on("btn-ar-calibrate", "click", () => {
+        function calibrateArSunMoon() {
           const ar = window.SkyARQuaternion;
           const sun = state.solarSystem && state.solarSystem.bodies && state.solarSystem.bodies.Sun;
           const moon = state.solarSystem && state.solarSystem.bodies && state.solarSystem.bodies.Moon;
@@ -27788,7 +27837,8 @@
           showToast(r.ok
             ? (state.lang === "en" ? "AR Quaternion calibrated to Sun/Moon!" : "Đã căn chuẩn AR theo Mặt Trời / Trăng!")
             : (state.lang === "en" ? "Aligned view to Sun/Moon reference." : "Đã căn góc nhìn khớp Mặt Trời / Trăng."));
-        });
+        }
+        on("btn-ar-calibrate", "click", calibrateArSunMoon);
 
         ensureLabControllers();
         on("btn-physics-lab", "click", () => { const pop = $("sky-tools-popover"); if (pop) pop.classList.add("hidden"); openPhysicsLab(); });

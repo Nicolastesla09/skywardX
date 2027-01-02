@@ -1,5 +1,41 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-259-camera` (CHƯA gộp vào `main`)
+
+**Luật Git:** Không push, không merge vào `main` (`origin/main` giữ nguyên tại `aec803c`). Chỉ đẩy lên `origin/feat/sky-259-camera`.
+
+### VIỆC 0 — Sửa test đỏ trên `main` sau `aec803c` (commit `fea0010`)
+- Chạy `node --test tests/*.test.mjs` trên `aec803c`: `1.099/1.101` qua, `2` lỗi:
+  1. `tests/packs.test.mjs:61` (`assets/packs.json is up to date`): `assets/lab/ship/data/cfd-checks.json` bị ghi hash CRLF Windows (`247c6919,1yh`) thay vì hash LF trong git (`d260c478,1uk`). Đã khôi phục hash LF ở commit riêng `fea0010`.
+  2. `tests/packs.test.mjs:197`: regex `/\n/` không khớp bản checkout CRLF cục bộ trên Windows cho `_headers` (blob trong git là LF; không sửa test chỉ để qua).
+
+### VIỆC 1 — `SKY-259`: Giao diện camera kiểu iPhone
+- **Tệp mới/sửa chính:** `assets/ar-camera.css`, `assets/ar-camera.js`, `index.html`, `sw.js`, `tests/sky-259-camera.test.mjs`, `docs/verification/sky-259/`.
+- **Tính năng & thiết kế:**
+  - Bộ icon SVG hình học tự vẽ đồng nhất nét `1.85px` (không tài sản Apple, không emoji): đóng (`×`), căn theo Mặt Trời/Trăng (`cal`, dùng chung `calibrateArSunMoon()` với `#btn-ar-calibrate`), đặt lại (`reset`), đổi camera (`flip`), nút bật/tắt lớp sao `AR` (ngôi sao 4 cánh + chòm sao), thumbnail ảnh vừa chụp (`photo`).
+  - Bỏ thanh chữ `#ar-hint` và toàn bộ emoji trong `#ar-bar`, `arCameraHelp()`, `#snap-sheet` (`SNAP_ICONS` đơn sắc). Vẫn giữ đầy đủ `aria-label` VI/EN.
+  - Dưới: giữa là nút chụp tròn trắng 72px (vòng kép), trái là ảnh vừa chụp (`52px`), phải là đổi camera (`52px`), phía trên là nút `AR` (bật sáng vàng ấm, tắt xám mờ). Trên: trái đóng, phải căn Mặt Trời/Trăng + đặt lại. Màn ngang ngắn `773×337`: dải 1 cột dọc sát cạnh phải kiểu iPhone.
+  - Khi tắt `AR`: ẩn hoàn toàn `#sky-webgl-canvas` và `#sky-canvas`; `snapGrab()` chụp đúng camera với tỷ lệ khung khớp chính xác viewport (ví dụ `768×1354` trên `384×677` DPR=2).
+  - Bấm chụp: chớp màn hình nhẹ, rung ngắn `navigator.vibrate(18)`, ảnh bay về ô góc trái; **không** bật bảng ngay. Chạm ô ảnh nhỏ mới mở `#snap-sheet`.
+  - Tôn trọng `prefers-reduced-motion`, chế độ đêm đỏ `.night-vision` (tông đỏ trầm bảo vệ thị lực đêm `#8c1610`/`#b8261d`), vùng an toàn `env(safe-area-inset-*)`, vùng chạm `≥ 44px`, giữ nguyên quyền riêng tư `isPrivateMySky()` và cài đặt ghi địa điểm cũ.
+  - **Android WebView save:** `mobile/android/app/src/main/java/app/skywardx/mobile/MainActivity.java` chưa có `DownloadListener` hay plugin `MediaStore`, nên `<a download href="blob:...">` không tải được trong app Android. `snapSave()` nay phát hiện `SkyARCamera.isNativeAndroid()`, **không** báo `"Đã lưu ảnh"` / `"Photo saved"`, làm mờ nút `Save` và hiện thông báo trung thực ngay trong `#snap-sheet`.
+  - **Hai vạch xanh gần Procyon:** **ảnh gốc của chủ dự án không được đính kèm trong phiên này**, nên không thể soi trực tiếp pixel ảnh gốc. Tuy nhiên khi kiểm tra mã và ảnh render `2027-01-02`, phát hiện `drawMeteorsLayer()` (`index.html:15758`) vẽ vệt sao băng mùa (Quadrantids đầu tháng 1) bằng màu xanh ngọc `#4AC29A` khi `hero.active === true` (thấy trực tiếp trong ảnh `before-*` và `after-*` lượt 1). Đã làm dịu màu vệt sao băng sang `#D9F7EE` khi `state.cameraOn === true` để đỡ giống vết xước xanh trong chế độ camera; không kết luận dứt điểm thay cho ảnh gốc chưa được gửi.
+- **Kiểm chứng trên GPU thật & Phản biện độc lập:**
+  - WebGL renderer: `ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002584) Direct3D11 vs_5_0 ps_5_0, D3D11)`, `ERRORS: 0`, `layout issues: []` trên cả 4 kích thước `384×677`, `576×1280`, `773×337`, `1366×768`.
+  - **Pass #1 (agent phụ mới):** `12/13` ảnh `< 8/10` (`captured-ar-on.jpg`: `8.5/10`). Phát hiện: icon `AR` giống biểu đồ, `flip`/`cal` rối, `#snap-sheet` còn emoji & viền đen, night-vision quá chói hồng cam, toast cắt chữ/đè nút nhanh khi từ chối camera, dải ngang `773×337` quá rộng. Đã sửa toàn bộ.
+  - **Pass #2 (agent phụ mới):** `8/14` ảnh camera đạt `8/10`, `5` ảnh `7/10`, `1` ảnh `6/10` (TB `7.5/10`), **phát hiện lỗi P0 đặc tả CSS**: `#sky-stage.sk-wide #ar-bar.ar-bar` thắng `.phone-shell:not(.ar-full) #ar-bar` khiến `#ar-bar` lộ ra trên màn máy tính khi không mở camera (`procyon-2027-01-02.png`). **Đã sửa ngay sau Pass #2**, khóa chặt bằng selector độ ưu tiên cao hơn + unit test + chụp lại xác nhận `procyon-2027-01-02.png` sạch hoàn toàn `#ar-bar`, `"Compass permission denied"` gọn 1 dòng, nút `Save` Android mờ đúng nghĩa và toast từ chối camera gọn 2 dòng rõ ràng.
+- **Verification Gate (`AGENTS.md` §7):**
+  - `node --test worker/test/account.test.mjs mobile/subscription.test.mjs tests/sky-259-camera.test.mjs tests/ar-fov.test.mjs tests/my-sky-export.test.mjs`: **47/47 qua**.
+  - `node --test tests/*.test.mjs`: **1.103/1.105 qua** (2 lỗi duy nhất là CRLF Windows trên `tests/packs.test.mjs`).
+  - `node tools/lint_stories.js`: `lint ok`; `node tools/check_location_data.js`: `OK`; `node tools/build-site.mjs`: exit `0`.
+  - `cd mobile && npm test && npm run build`: **10/10 qua**, build exit `0`.
+- **Chưa kiểm tra được trên điện thoại thật & còn yếu:**
+  - Chưa test thực tế trên iPhone / Android thật (notch/tai thỏ, dynamic island, camera thật trước/sau, cử chỉ chụm 2 ngón đa điểm, la bàn phần cứng, rung haptic, `requestFullscreen`, và nút Chia sẻ native trong WebView Android).
+  - Giữ `#ar-video` camera trước **không lật gương** để khớp góc chiếu sao của `SkyARFov.facingView`.
+  - Nút `Save` trong app Android chỉ thông báo rõ là chưa hỗ trợ tải trực tiếp (chưa viết plugin Java `MediaStore`).
+  - Banding nhẹ trên nền trời hoàng hôn trơn của stream giả lập (`captured-ar-off.jpg`) và chưa tự động ẩn nhãn sao phía sau các nút ở mép (`M47`, `Hydra`, `γ² Vel`, `Adhara`).
+  - Chưa chạy thêm một lượt phản biện thứ 3 sau lần vá P0 CSS specificity cuối cùng (đã tự mở ảnh xác nhận bằng mắt).
+
 ## Bàn giao ngày 02/01/2027 · Đã gộp đủ vào `main` (`SKY-255`, `SKY-256`, `SKY-257`, `SKY-258`)
 
 Cả hai nhánh `feat/sky-255-256-quality` (`427081a`) và `feat/sky-257-258-nebula-panel` (`68c2404`) đã được gộp sạch vào `main` theo yêu cầu của chủ dự án (`assets/packs.json` dựng lại đầy đủ cả PBR hạm đội lẫn khối tinh vân `SVL1`).

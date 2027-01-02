@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Bay vào thiên hà · SkywardX</title>
+<meta name="theme-color" content="#03050A" />
+<meta name="color-scheme" content="dark" />
+<link rel="stylesheet" href="./assets/fonts/fonts.css" />
+<style>
+  :root { --iv: #F4F0E8; --gold: #DFBC72; --line: rgba(244,240,232,.18); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: var(--iv); font: 14px/1.4 "Be Vietnam Pro", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas#view:active { cursor: grabbing; }
+  button { font: inherit; color: inherit; background: rgba(6,8,14,.58); border: 1px solid var(--line); border-radius: 10px; min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; backdrop-filter: blur(8px); }
+  button:hover { border-color: var(--gold); }
+  button[aria-pressed="true"], button[aria-current="true"] { background: rgba(58,49,32,.86); border-color: var(--gold); color: #ffe6b0; }
+  #bar { position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 4; pointer-events: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #bar > * { pointer-events: auto; flex: none; white-space: nowrap; }
+  #bar .spacer { flex: 1 1 auto; }
+  #shots { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; display: flex; gap: 6px; align-items: center; z-index: 4; pointer-events: none; overflow-x: auto; scrollbar-width: none; }
+  #shots > * { pointer-events: auto; flex: none; white-space: nowrap; font-size: 13px; }
+  #info-pop { position: fixed; right: 12px; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border-radius: 12px; background: rgba(6,9,16,.88); border: 1px solid var(--line); font-size: 12.5px; color: #d6dae2; z-index: 5; }
+  #info-pop[hidden] { display: none; }
+  body.night-vision canvas#view { filter: grayscale(1) sepia(1) hue-rotate(-52deg) saturate(3.6) brightness(0.85); }
+  body.night-vision #bar, body.night-vision #shots, body.night-vision #info-pop { filter: grayscale(1) sepia(1) hue-rotate(-52deg) saturate(3.6) brightness(0.88); }
+  body.clean #bar > :not(#btn-eye), body.clean #shots, body.clean #info-pop { opacity: 0; pointer-events: none; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #000; z-index: 9; font-size: 15px; }
+  #load[hidden] { display: none; }
+  @media (max-width: 600px) {
+    #bar, #shots { gap: 4px; left: 6px; right: 6px; }
+    button { padding: 0 7px; min-width: 38px; min-height: 40px; font-size: 11.5px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="bar">
+  <button id="btn-home" type="button" aria-label="Về SkywardX">←</button>
+  <button id="btn-mw" type="button" aria-current="true">Ngân Hà</button>
+  <button id="btn-m31" type="button" aria-current="false">Andromeda</button>
+  <span class="spacer"></span>
+  <button id="btn-auto" type="button" aria-pressed="false">Tự bay</button>
+  <button id="btn-info" type="button" aria-pressed="false" aria-label="Thông tin">i</button>
+  <button id="btn-eye" type="button" aria-label="Ẩn giao diện">👁</button>
+  <button id="btn-lang" type="button">EN</button>
+</div>
+<div id="shots"></div>
+<div id="info-pop" hidden></div>
+<div id="load">Đang dựng thiên hà…</div>
+<script src="./assets/vendor/three.min.js"></script>
+<script src="./assets/galaxy-dive.js"></script>
+<script>
+(function () {
+  "use strict";
+  const T = window.THREE, G = window.SkyGalaxyDive, $ = (id) => document.getElementById(id);
+  const Q = new URLSearchParams(location.search);
+  const low = Q.has("low") || matchMedia("(pointer: coarse)").matches || (navigator.deviceMemory || 8) < 4;
+  const reduced = Q.has("reduced") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let lang = Q.get("lang") === "en" ? "en" : "vi";
+  if (Q.has("night")) document.body.classList.add("night-vision");
+
+  const TX = {
+    vi: { mw: "Ngân Hà", m31: "Andromeda", auto: "Tự bay", load: "Đang dựng thiên hà…", note: "Hình dáng dựa trên dữ liệu, các sao riêng lẻ là mô phỏng. Lăn chuột/chụm để bay tới điểm dưới con trỏ; kéo để nhìn quanh.", lang: "EN" },
+    en: { mw: "Milky Way", m31: "Andromeda", auto: "Autopilot", load: "Building galaxy…", note: "Structure follows astronomical data; individual stars are simulated. Scroll/pinch flies toward the cursor; drag to look around.", lang: "VI" },
+  };
+
+  const eng = G.createEngine(T, $("view"), { low, night: Q.has("night"), reduced });
+  const pos = new T.Vector3(), vel = new T.Vector3(), tmp = new T.Vector3(), quat = new T.Quaternion(), eu = new T.Euler(0, 0, 0, "YXZ");
+  let curGal = Q.get("g") === "M31" ? "M31" : "MW", yaw = 0, pitch = 0, autoOn = false, autoT = 0, path = null, last = 0, stats = null;
+
+  function applyLookAt(p, l) {
+    pos.set(p[0], p[1], p[2]);
+    vel.set(0, 0, 0);
+    const d = new T.Vector3(l[0] - p[0], l[1] - p[1], l[2] - p[2]).normalize();
+    yaw = Math.atan2(-d.x, -d.z);
+    pitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
+    quat.setFromEuler(eu.set(pitch, yaw, 0));
+  }
+
+  function renderShots() {
+    const list = G.SHOTS[curGal] || [];
+    $("shots").replaceChildren(...list.map((s) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = lang === "en" ? s.labelEn : s.labelVi;
+      b.onclick = () => { autoOn = false; $("btn-auto").setAttribute("aria-pressed", "false"); applyLookAt(s.pos, s.look); };
+      return b;
+    }));
+  }
+
+  function refreshUI() {
+    const tx = TX[lang];
+    $("btn-mw").textContent = tx.mw; $("btn-m31").textContent = tx.m31;
+    $("btn-mw").setAttribute("aria-current", String(curGal === "MW"));
+    $("btn-m31").setAttribute("aria-current", String(curGal === "M31"));
+    $("btn-auto").textContent = tx.auto; $("btn-lang").textContent = tx.lang;
+    $("info-pop").textContent = tx.note;
+    renderShots();
+  }
+
+  function loadGalaxy(id, shotId) {
+    $("load").hidden = false; $("load").textContent = TX[lang].load;
+    curGal = id === "M31" ? "M31" : "MW";
+    setTimeout(() => {
+      stats = eng.bakeAndPopulate(curGal);
+      path = eng.buildAutopilot(curGal);
+      const list = G.SHOTS[curGal];
+      const pick = list.find((s) => s.id === shotId) || list[0];
+      applyLookAt(pick.pos, pick.look);
+      refreshUI();
+      eng.render(pos, quat, 0);
+      $("load").hidden = true;
+    }, 20);
+  }
+
+  // Pointer-targeted zoom (flies directly toward cursor / pinch ray — NEVER forced to galaxy core!)
+  const raycaster = new T.Raycaster(), ndc = new T.Vector2();
+  function zoomToward(clientX, clientY, amount) {
+    autoOn = false; $("btn-auto").setAttribute("aria-pressed", "false");
+    ndc.set((clientX / innerWidth) * 2 - 1, -(clientY / innerHeight) * 2 + 1);
+    eng.cam.position.copy(pos); eng.cam.quaternion.copy(quat); eng.cam.updateMatrixWorld(true);
+    raycaster.setFromCamera(ndc, eng.cam);
+    const speedScale = Math.max(0.18, Math.min(8.5, Math.abs(pos.y) * 0.48 + pos.length() * 0.08));
+    vel.addScaledVector(raycaster.ray.direction, amount * speedScale);
+  }
+
+  const cv = $("view"), ptrs = new Map(); let lastGap = 0;
+  cv.addEventListener("pointerdown", (e) => {
+    autoOn = false; $("btn-auto").setAttribute("aria-pressed", "false");
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]); lastGap = 0;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p[0], dy = e.clientY - p[1];
+    p[0] = e.clientX; p[1] = e.clientY;
+    if (ptrs.size === 1) {
+      const k = 2.1 / innerHeight;
+      yaw += dx * k; pitch = Math.max(-1.52, Math.min(1.52, pitch + dy * k));
+    } else {
+      const [a, b] = [...ptrs.values()], gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (lastGap > 0) zoomToward((a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, (gap - lastGap) * 0.08);
+      lastGap = gap;
+    }
+  });
+  for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, (e) => { ptrs.delete(e.pointerId); lastGap = 0; });
+  cv.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    zoomToward(e.clientX, e.clientY, -Math.max(-140, Math.min(140, e.deltaY)) * 0.026);
+  }, { passive: false });
+
+  $("btn-home").onclick = () => { location.href = "./index.html"; };
+  $("btn-mw").onclick = () => loadGalaxy("MW", "disc");
+  $("btn-m31").onclick = () => loadGalaxy("M31", "wide");
+  $("btn-auto").onclick = () => { autoOn = !autoOn; $("btn-auto").setAttribute("aria-pressed", String(autoOn)); };
+  $("btn-info").onclick = () => { const h = !$("info-pop").hidden; $("info-pop").hidden = h; $("btn-info").setAttribute("aria-pressed", String(!h)); };
+  $("btn-eye").onclick = () => document.body.classList.toggle("clean");
+  $("btn-lang").onclick = () => { lang = lang === "en" ? "vi" : "en"; refreshUI(); };
+
+  function resize() { eng.size(innerWidth, innerHeight); }
+  addEventListener("resize", resize); resize();
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (document.hidden || !$("load").hidden) { last = now; return; }
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (autoOn && path && !reduced) {
+      autoT = (autoT + dt / 60) % 1;
+      path.getPointAt(autoT, pos);
+      const tgt = curGal === "M31" ? tmp.set(0, 0, 0) : (autoT < 0.7 ? tmp.set(0, 0, 0) : tmp.set(10, 0, -10));
+      const d = tmp.sub(pos).normalize();
+      const tYaw = Math.atan2(-d.x, -d.z);
+      const tPitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
+      // Shortest-angle yaw wrap prevents sudden camera whips across +-PI!
+      const dy = Math.atan2(Math.sin(tYaw - yaw), Math.cos(tYaw - yaw));
+      yaw += dy * Math.min(1, dt * 1.8);
+      pitch += (tPitch - pitch) * Math.min(1, dt * 1.8);
+    } else {
+      pos.addScaledVector(vel, dt);
+      vel.multiplyScalar(Math.exp(-dt * 3.8));
+      const r = pos.length(); if (r > 190) pos.multiplyScalar(190 / r);
+    }
+    quat.setFromEuler(eu.set(pitch, yaw, 0));
+    eng.render(pos, quat, now * 0.001);
+  }
+  window.GALAXY_DIVE = {
+    eng, pos, vel, loadGalaxy, applyLookAt, zoomToward,
+    setAuto: (on, t0) => {
+      autoOn = !!on;
+      if (t0 != null && path) {
+        autoT = t0 % 1;
+        path.getPointAt(autoT, pos);
+        const tgt = curGal === "M31" ? tmp.set(0, 0, 0) : (autoT < 0.7 ? tmp.set(0, 0, 0) : tmp.set(10, 0, -10));
+        const d = tmp.sub(pos).normalize();
+        yaw = Math.atan2(-d.x, -d.z);
+        pitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
+      }
+    },
+    get stats() { return stats; },
+    drawNow: (t) => { quat.setFromEuler(eu.set(pitch, yaw, 0)); eng.render(pos, quat, t || 0); },
+    setShot: (id) => { const s = G.SHOTS[curGal].find((x) => x.id === id); if (s) { autoOn = false; applyLookAt(s.pos, s.look); quat.setFromEuler(eu.set(pitch, yaw, 0)); eng.render(pos, quat, 0); } },
+  };
+  loadGalaxy(curGal, Q.get("shot") || (curGal === "M31" ? "wide" : "disc"));
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

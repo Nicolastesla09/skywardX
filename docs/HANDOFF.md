@@ -1,5 +1,25 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-272-fly-galaxy` (DỪNG Ở TRANG THỬ `galaxy.html`, CHƯA gắn vào app chính)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push, merge vào `main` (`origin/main` giữ nguyên tại `3b6b36f`). Chỉ đẩy lên `origin/feat/sky-272-fly-galaxy`.
+
+### `SKY-272` — Thiên hà bay vào được (`galaxy.html`, bản thử độc lập)
+- **Tệp mới:** `galaxy.html`, `assets/galaxy-dive.js`, `docs/verification/sky-272/` (không sửa `index.html`, `assets/sky-webgl.js` vì điểm phản biện chưa đạt `8/10` theo đúng yêu cầu bước 3).
+- **Kỹ thuật đã triển khai:**
+  - Bản đồ thiên hà `1024×1024` riêng cho **Ngân Hà** (4 nhánh + thanh bar uốn cong + nhánh Orion) và **Andromeda M31** (vòng/cung xoắn lệch tâm kiểu Hubble PHAT/PHAST, không tái dùng hình Ngân Hà).
+  - **`380.000`** sao toàn thiên hà + **`38.000`** sao ô cục bộ tất định theo seed (toạ độ tương đối theo camera, bay đi quay lại gặp đúng sao cũ) trên PC (**`80.000` + `12.000`** trên điện thoại).
+  - Dò tia bước biến đổi + khử sáng/đỏ hoá bụi **10 mẫu** phía trước mỗi sao (`STAR_VERT`), độ phơi sáng thích ứng tự động, zoom nhắm đúng tia dưới con trỏ (5/5 hướng kiểm thử đúng), tự bay 60 s có gộp góc yaw ngắn nhất (`0/16` khung đen).
+  - **Hiệu năng RTX 3050 D3D11:** **`13,62 ms` (`73,4 FPS`)**, `0,00%` điểm cháy trắng, `ERRORS: 0`.
+- **Phản biện độc lập (báo trung thực, KHÔNG gắn vào app chính khi chưa đạt):**
+  - Pass #1: **`3,83/10`** → Pass #2: **`4,87/10`** (`+1,04`) → Pass #3: **`4,26/10`** (`-0,61`, **FAIL**).
+  - Vì điểm Pass #3 giảm nên **dừng chỉnh tham số** theo đúng luật chủ dự án và báo thẳng kỹ thuật mới cần thay thế nếu làm lượt sau:
+    1. Đổi `gl_PointSize` cứng (gây aliasing hình `+` ở cỡ `2,5–4 px`) sang quad PSF Gaussian/Airy bảo toàn năng lượng (`>= 4–5 px`).
+    2. Thay lớp chiếu dọc 2D `1024×1024` bằng khối thể tích bụi/mây 3D thật (hoặc tinh vân H II 3D riêng biệt) + ánh xạ phơi sáng log-average **float** thay vì đọc `Uint8Array` 8-bit.
+    3. Thêm cụm sao phân cấp OB thay cho rải điểm đều ở vùng mặt phẳng đĩa.
+    4. `03`/`05` (M31 toàn cảnh ~`6,2/10`) và `02b` (Ngân Hà toàn cảnh ~`5,6/10`) đẹp nhất; `01`/`02c`/`04`/`06` chưa đạt.
+- **Chưa kiểm tra được:** 4 ảnh mẫu đính kèm gốc không đi kèm trong tin nhắn; chưa thử trên điện thoại thật; chưa nối vào tầng `Soi 3D` / `Hệ Mặt Trời` trong app chính vì chưa qua cổng `8/10`.
+
 ## Bàn giao ngày 02/01/2027 · Đã gộp vào `main` (`SKY-261`, `SKY-262`, `SKY-263`, `SKY-264`)
 
 Theo yêu cầu của chủ dự án ("đẩy lên main đi"), cả `feat/sky-263-nebula-soul` (`b5258c3`) và `feat/sky-264-radar-hud` (`033d706`, gồm sẵn `feat/sky-261-detail-card` + `feat/sky-262-unified-zoom`) đã được gộp sạch vào `main`.

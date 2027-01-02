@@ -7,6 +7,13 @@ These 6 nebulae replace the removed procedural `SVL1` `.vol` volumes with a **3-
 
 > **Provenance note:** **"Màu và vân khí từ ảnh thật, chiều sâu minh hoạ"** / **"Colours & filaments from real photo, illustrative depth."** Line-of-sight 3D depth is modeled from the published research below (not measured parallax); non-Gaia star depths are illustrative.
 
+## M16 Volumetric Fly-Through (`assets/nebula/m16/`, `SKY-269`)
+- **3D Pillar Geometry:** NASA/STScI AstroViz Project & NASA's Universe of Learning (2024), *Pillars of Creation 3D Printable Model* (`pillar_1A.stl`, `pillar_1B.stl`, `pillar_2.stl`, `pillar_3.stl`, `positions.stl`, **737,170 tris total**; modeled by Leah Hustak & Ralf Crawford, STScI) — public domain / NASA open asset.
+- **2018 Comparison Reference Only:** Chandra X-ray Center tactile model (`Pillars_model.stl`, 1,088 tris) — **not** used in runtime geometry.
+- **2024 Multiwavelength Fly-Through Reference Video:** NASA/STScI *The Pillars of Creation: A 3D Multiwavelength Exploration* (`STScI-01J0PGM14K5HB10QB880X1XVR7.mp4`, 1920×1080, 148.7 s).
+- **Still Reference Imagery:** ESA/Webb NIRCam `weic2216a` (CC BY 4.0) and ESA/Hubble visible `heic1501a` (CC BY 4.0).
+- **Honest Disclosure:** *"Hình khối theo số liệu NASA, mặt sau là minh hoạ. Độ sáng đã tăng: ngoài đời khí loãng tới mức mắt thường gần như không thấy."*
+
 ## Real High-Resolution Source Imagery (All CC BY 4.0)
 
 | Nebula | Source Image | Credit & Licence | 3D Depth Model Reference |

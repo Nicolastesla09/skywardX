@@ -12,12 +12,14 @@
   const PRIMARY_LABELS = new Set(["MilkyWay", "M31", "M33", "LMC", "SMC"]);
   const HERO_IDS = ["M31", "M33", "LMC", "SMC"];
   const HERO_SPEC = {
-    M31: { file: "./assets/galaxies/m31-real.webp", px: 132, trueLy: 152000, stars: 950, tint: [1.08, 0.95, 0.84], gain: 0.86, rotDeg: 0, aspect: 1.0, core: [1.0, 0.86, 0.62], arm: [0.68, 0.82, 1.0] },
-    M33: { file: "./assets/galaxies/m33-real.webp", px: 56, trueLy: 61000, stars: 360, tint: [1.04, 0.98, 1.02], gain: 1.08, rotDeg: 0, aspect: 1.0, core: [0.85, 0.92, 1.0], arm: [0.98, 0.60, 0.72] },
-    LMC: { file: "./assets/galaxies/lmc-real.webp", px: 56, trueLy: 32200, stars: 340, tint: [0.98, 0.99, 1.05], gain: 0.92, rotDeg: 0, aspect: 1.0, core: [0.92, 0.95, 1.0], arm: [1.0, 0.56, 0.66] },
-    SMC: { file: "./assets/galaxies/smc-real.webp", px: 48, trueLy: 18900, stars: 260, tint: [0.96, 0.99, 1.06], gain: 0.90, rotDeg: 0, aspect: 1.0, core: [0.86, 0.92, 1.0], arm: [1.0, 0.62, 0.68] },
+    M31: { file: "./assets/galaxies/m31-real.webp", px: 132, trueLy: 152000, stars: 0, tint: [1.06, 0.96, 0.88], gain: 0.90, rotDeg: 0, aspect: 1.0, core: [1.0, 0.86, 0.62], arm: [0.68, 0.82, 1.0] },
+    // De-pink M33 to crisp blue-white spiral with delicate H-II knots, zero confetti dots
+    M33: { file: "./assets/galaxies/m33-real.webp", px: 52, trueLy: 61000, stars: 0, tint: [0.84, 0.96, 1.18], gain: 0.82, rotDeg: 0, aspect: 1.0, core: [0.84, 0.93, 1.0], arm: [0.66, 0.84, 1.0] },
+    // Balanced non-clipped Magellanic Clouds (true positions, soft photographic roll-off)
+    LMC: { file: "./assets/galaxies/lmc-real.webp", px: 42, trueLy: 32200, stars: 0, tint: [0.92, 0.96, 1.04], gain: 0.62, rotDeg: 0, aspect: 1.0, core: [0.88, 0.94, 1.0], arm: [0.88, 0.66, 0.78] },
+    SMC: { file: "./assets/galaxies/smc-real.webp", px: 46, trueLy: 18900, stars: 0, tint: [0.94, 0.98, 1.08], gain: 1.25, rotDeg: 0, aspect: 1.0, core: [0.88, 0.94, 1.0], arm: [0.96, 0.72, 0.82] },
   };
-  const MW_TARGET_PX = 124;
+  const MW_TARGET_PX = 114;
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function smoothstep(a, b, x) {
@@ -72,10 +74,10 @@
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
           float px = aRad * uProj / max(-mv.z, 1e-4);
-          // Slightly larger soft presence so dwarfs read as fuzzy speckled clouds, never stark dots
-          float s = max(aSize * 2.1, px * 1.45);
-          vK = clamp(aSize / max(s, 1e-3), 0.24, 0.92);
-          gl_PointSize = clamp(s, 3.5, 42.0) * uPx;
+          // Keep dwarfs subtle & grainy so none turn into bright cyan snowballs over MW or M31
+          float s = max(aSize * 1.45, px * 1.10);
+          vK = clamp(aSize / max(s, 1e-3), 0.16, 0.55);
+          gl_PointSize = clamp(s, 2.5, 14.0) * uPx;
         }`,
       fragmentShader: `
         uniform float uFade;
@@ -95,8 +97,8 @@
           vec2 g = floor((q + 0.5) * 10.0 + vSeed * 17.0);
           float grain = h2(g);
           float speck = smoothstep(0.68, 0.98, grain) * exp(-r2 * 2.4) * 0.75;
-          float a = (halo * 0.58 + speck * 0.42) * vK;
-          gl_FragColor = vec4(vC * (0.95 + 0.45 * speck), a * uFade * 0.94);
+          float a = (halo * 0.62 + speck * 0.38) * vK;
+          gl_FragColor = vec4(vC * (0.78 + 0.22 * speck), a * uFade * 0.44);
         }`,
       transparent: true,
       depthWrite: false,
@@ -155,8 +157,8 @@
             float cl = 0.65 + 0.35 * sin(e.x * 11.0 + vAng * 5.0) * cos(e.y * 9.0);
             intensity = prof * 0.72 * cl;
           }
-          // Rich Hubble-Deep-Field presence while remaining clearly dimmer than the 5 hero Local Group galaxies
-          gl_FragColor = vec4(vC * intensity * 1.65, clamp(intensity * 1.25, 0.0, 1.0) * uFade * 0.88);
+          // Soft Hubble-Deep-Field presence — smooth tonal falloff, no harsh pixel sparks
+          gl_FragColor = vec4(vC * intensity * 1.15, clamp(intensity * 0.92, 0.0, 1.0) * uFade * 0.66);
         }`,
       transparent: true,
       depthWrite: false,
@@ -166,7 +168,9 @@
 
   /* Build a real NGC/IC deep-field Points object from CM.galaxyBackdrop("local"). */
   function buildDeepFieldFromBackdrop(THREE, B, mat) {
-    const n = B.n;
+    // Append 1,200 very faint isotropically distributed distant galaxies so upper quadrants aren't barren
+    const extra = 1200;
+    const n = B.n + extra;
     const pos = new Float32Array(n * 3);
     const col = new Float32Array(n * 3);
     const sz = new Float32Array(n);
@@ -175,25 +179,34 @@
     const axis = new Float32Array(n);
     const rnd = mul(275011);
     for (let i = 0; i < n; i++) {
-      // Place strictly behind Local Group on far celestial shell
-      pos[i * 3] = B.dir[i * 3] * 1000;
-      pos[i * 3 + 1] = B.dir[i * 3 + 2] * 1000;
-      pos[i * 3 + 2] = -B.dir[i * 3 + 1] * 1000;
-      const r0 = B.col[i * 3], g0 = B.col[i * 3 + 1], b0 = B.col[i * 3 + 2];
-      // Boost color subtly from old 0.3× dot gain into tasteful warm/cool Hubble-Deep-Field palette
+      let r0, g0, b0, baseSz;
+      if (i < B.n) {
+        pos[i * 3] = B.dir[i * 3] * 1000;
+        pos[i * 3 + 1] = B.dir[i * 3 + 2] * 1000;
+        pos[i * 3 + 2] = -B.dir[i * 3 + 1] * 1000;
+        r0 = B.col[i * 3]; g0 = B.col[i * 3 + 1]; b0 = B.col[i * 3 + 2];
+        baseSz = B.size[i];
+      } else {
+        const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+        pos[i * 3] = s * Math.cos(th) * 1000;
+        pos[i * 3 + 1] = u * 1000;
+        pos[i * 3 + 2] = -s * Math.sin(th) * 1000;
+        const w = rnd() < 0.45;
+        r0 = w ? 0.85 : 0.62; g0 = w ? 0.78 : 0.74; b0 = w ? 0.66 : 0.96;
+        baseSz = 1.0 + rnd() * 0.5;
+      }
       const lum = Math.max(r0, g0, b0, 0.001);
-      const pw = Math.pow(rnd(), 2.0);
-      const br = 0.42 + 0.58 * pw;
-      const warm = rnd() < 0.46;
-      col[i * 3] = clamp((r0 / lum) * br * (warm ? 1.12 : 0.84), 0, 1);
-      col[i * 3 + 1] = clamp((g0 / lum) * br * (warm ? 0.94 : 0.94), 0, 1);
-      col[i * 3 + 2] = clamp((b0 / lum) * br * (warm ? 0.66 : 1.18), 0, 1);
-      // Varied sizes: thousands of subtle 2.8–5.5px streaks, occasional 7–13px recognizable mini spirals
-      sz[i] = 2.8 + Math.pow(rnd(), 2.3) * 9.8 + (B.size[i] - 1.0) * 1.8;
+      const pw = Math.pow(rnd(), 2.2);
+      const br = (i < B.n ? 0.28 : 0.22) + (i < B.n ? 0.36 : 0.28) * pw;
+      const warm = rnd() < 0.45;
+      col[i * 3] = clamp((r0 / lum) * br * (warm ? 1.04 : 0.86), 0, 1);
+      col[i * 3 + 1] = clamp((g0 / lum) * br * (warm ? 0.96 : 0.94), 0, 1);
+      col[i * 3 + 2] = clamp((b0 / lum) * br * (warm ? 0.78 : 1.12), 0, 1);
+      sz[i] = 3.2 + Math.pow(rnd(), 2.4) * 7.8 + (baseSz - 1.0) * 1.4;
       const m = rnd();
-      morph[i] = m < 0.42 ? 0 : (m < 0.86 ? 1 : 2);
+      morph[i] = m < 0.46 ? 0 : (m < 0.88 ? 1 : 2);
       ang[i] = rnd() * Math.PI * 2;
-      axis[i] = morph[i] === 0 ? (0.42 + rnd() * 0.48) : (0.28 + rnd() * 0.56);
+      axis[i] = morph[i] === 0 ? (0.48 + rnd() * 0.44) : (0.32 + rnd() * 0.52);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -265,9 +278,9 @@
           // Edge feather guarantees zero visible quad boundary
           vec2 e = abs(vUv - 0.5) * 2.0;
           float rim = 1.0 - smoothstep(0.76, 1.0, max(e.x, e.y));
-          // Gentle filmic shoulder so golden core stays detailed, never blown white
-          vec3 rgb = (1.0 - exp(-tx.rgb * 1.28)) * uTint * uGain * rim;
-          float a = clamp(tx.a * 1.12, 0.0, 1.0) * rim * uFade;
+          // Gentle filmic shoulder so golden core stays detailed, zero blown-white hotspots
+          vec3 rgb = (1.0 - exp(-tx.rgb * 1.18)) * uTint * uGain * rim;
+          float a = clamp(tx.a * 1.06, 0.0, 1.0) * rim * uFade;
           if (a < 0.004 && dot(rgb, rgb) < 1e-5) discard;
           gl_FragColor = vec4(rgb, a);
         }`,
@@ -373,12 +386,13 @@
       update(cam, camDist, fade, pr, proj) {
         starMat.uniforms.uFade.value = fade;
         starMat.uniforms.uPx.value = pr;
+        // Scale down hero sprite target px on narrow portrait phones so M33/LMC/SMC never collide into M31/MW!
+        const mobileK = (global.innerWidth || 1366) <= 520 ? 0.56 : 1.0;
         for (let i = 0; i < entries.length; i++) {
           const e = entries[i];
           e.mat.uniforms.uFade.value = fade;
-          // Billboard sprite faces camera cleanly; star-swarm stays partially tilted in 3D for parallax
           e.quad.quaternion.copy(cam.quaternion);
-          const f = enlargeFactor(e.trueWorld, e.spec.px, camDist, homeDist, proj);
+          const f = enlargeFactor(e.trueWorld, e.spec.px * mobileK, camDist, homeDist, proj);
           const w = e.trueWorld * f;
           e.quad.scale.set(w, w, 1);
           e.pts.scale.setScalar(w);

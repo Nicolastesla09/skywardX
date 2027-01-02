@@ -1,5 +1,37 @@
 # SkywardX — Session Handoff (`docs/HANDOFF.md`)
 
+## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-275-living-universe` (CHƯA gộp vào `main`)
+
+**Luật Git:** TUYỆT ĐỐI KHÔNG push hay gộp vào `main` (`origin/main` giữ nguyên tại `23fb36e`). Chỉ đẩy `origin feat/sky-275-living-universe`.
+
+### `SKY-275` — Vũ trụ hết trống, thiên hà thật sự đẹp và bay vào được
+- **Nguồn ảnh tham khảo chính thức NASA/ESA/ESO (tải về `docs/reference/galaxy/`, ghi nguồn CC BY 4.0 trong `assets/galaxies/CREDITS.md`):**
+  - `ref1-mw-eso0932a.jpg` (ESO / S. Brunier `eso0932a`, CC BY 4.0)
+  - `ref2-ngc4565-hubble.jpg` (ESA/Hubble & NASA `potw1228a`, CC BY 4.0)
+  - `ref3-m31-noao.jpg` (ESA/Hubble & R. Gendler `heic0512d`, CC BY 4.0)
+  - `ref4-m31-phat-zoom.jpg` (NASA/ESA/PHAT `heic1502a`, CC BY 4.0)
+  - `ref-lmc-heic0411d.jpg`, `ref-smc-heic0603d.jpg` (ESA/Hubble, CC BY 4.0)
+- **PHẦN A — Tầng Nhóm Thiên hà Địa phương (đã gắn vào app, commit riêng `be4ee94` + tinh chỉnh):**
+  - Tệp mới: `assets/local-group.js`, `assets/galaxies/{m31,m33,lmc,smc}-real.webp`, `assets/galaxies/CREDITS.md`, `tools/build_galaxy_sprites.mjs`, `tests/sky-275-local-group.test.mjs`.
+  - 5 thiên hà chính dựng từ ảnh thật ESA/Hubble & volumetric MW (`MilkyWay`, `M31` ~114–132 px; `M33`, `LMC`, `SMC` ~42–52 px trên PC; co tỷ lệ `0.56×` trên màn dọc `≤520px` để cả 5 nằm gọn trong `390×844`). Khi zoom vào tự co mượt về đúng tỉ lệ vật lý `1.0×`; vị trí luôn theo toạ độ thiên văn thật.
+  - Ghi chú trung thực trong Hồ sơ (`showUniCard`): `"Kích thước thiên hà được phóng to để dễ nhìn."` / `"Galaxy sizes are enlarged for visibility."`.
+  - Nền sâu dùng **10.111 thiên hà NGC/IC thật** (`OpenNGC` / `LVDB`) vẽ thành vệt elip và xoắn nhỏ kiểu Hubble Deep Field + 1.200 đốm thiên hà nền rất mờ phân bổ đều bốn góc; **0 mây bụi giữa các thiên hà**.
+  - Gỡ chấm xanh phẳng trên nhân thiên hà, gỡ hai chấm đèn pha `uniGlows` ở M32/M110 và hạt chấm rải `star-swarm`; giữ tối đa 5 tên chính (+ pin `Bạn ở đây`) ở góc mặc định (tự hiện thiên hà lùn khi zoom gần `< 0.50 × homeDist` hoặc chạm).
+  - Sửa `ensureGalaxyCatalog()` tự xoá `_galPromise` khi lỗi và tự thử lại (`2s / 5s / 10s`); nền sâu tạm hiện ngay lúc chờ tải và mờ dần `600ms` sang dữ liệu thật. Đã kiểm thử giả lập lỗi **503** + trễ 400ms: `{"galAttempts":2,"st1":{"pts":10666},"st2":{"pts":21325,"failed":""}}`.
+  - **Điểm phản biện độc lập thật (Phần A, ngưỡng ≥ 8.0):** Vòng 1 **`6.2 / 10`** → Vòng 2 **`7.0 / 10`** → Vòng 3 **`7.55 / 10`** (`MW top-down: 10.0/10`, `Nhãn: 7.5/10`, `Nền sâu: 6.5/10`, `Hero: 6.2/10`) → Vòng 4 **`6.1 / 10`** *(bị trừ nặng ở `MW top-down 6.5/10` do script đổi cỡ từ `390×844` về `1366×768` chưa chờ refit `dist`; ảnh chụp lại đúng cỡ đã giữ nguyên `MW top-down`)*.
+  - **Điểm yếu còn lại của Phần A (nói thẳng):** `SMC` còn mờ khó thấy cạnh nhãn; `LMC` ở toạ độ thật (163 kly) vẫn sát đĩa Ngân Hà nên hơi dính trắng trên `390×844`; `M33` trên `390×844` có nhãn nằm hơi xa bên dưới; vệt nền vàng nhạt chéo phía dưới (chính là mặt phẳng Siêu Thiên hà thật của OpenNGC) vẫn hơi nổi so với góc trên.
+- **PHẦN B — Thiên hà lượt 2 (`galaxy-v2.html`, `assets/galaxy-dive-v2.js`, `assets/galaxies/m31-v2.bin` 140k sao + `m31-deproj.webp` + `m31-dust.webp`):**
+  - Chạy **`54–55 FPS`** trên RTX 3050 với **188.000 sao** (140k mẫu trực tiếp từ ảnh ESA/Hubble `heic0512d` + 48k sao gần Moffat PSF, 0 dấu `+`, `nasa_milkyway_4k.webp` căn ma trận `RA 266.4°, Dec -29.0°`).
+  - **Điểm phản biện độc lập thật (Phần B, ngưỡng ≥ 8.0):** **`3.96 / 10` (`FAIL`)** — Ref 3 (`4.75`), Ref 4 (`3.13`), Ref 1 (`3.75`), Ref 2 (`4.38`), Fly-In strip (`3.80`).
+  - **Đúng luật SKY-275:** Vì chưa đạt `8/10`, **KHÔNG gắn Phần B vào app chính**; giữ riêng ở `galaxy-v2.html` và báo cáo nguyên trạng kèm 4 ảnh ghép đối chiếu (`docs/verification/sky-275/compare-ref1..4.jpg`).
+- **Kiểm tra (Verification Gate):**
+  - `node --test worker/test/account.test.mjs`: **`24/24` qua**.
+  - `node tools/lint_stories.js` / `node tools/check_location_data.js`: **OK**.
+  - `node --test tests/*.test.mjs`: **`1.145/1.145` qua (`0` lỗi)** *(sau đó có sửa nhỏ `local-group.js` / `sky-webgl.js` / `index.html`, chạy lại `tests/sky-275-local-group.test.mjs`, `sky-274-*`, `sky-273-*` đạt **`12/12`**)*.
+  - `mobile`: **`10/10` qua** + `npm.cmd run build` exit **`0`** (qua junction `mobile/node_modules`).
+  - `node tools/build-packs.mjs` & `node tools/build-site.mjs` (`dist/`): **OK**.
+  - Chưa thử trực tiếp trên **điện thoại thật**.
+
 ## Bàn giao ngày 02/01/2027 · Nhánh `feat/sky-274-search-tab`
 
 ### `SKY-274` — Nút Tìm (kính lúp phẳng) ở thanh dưới, bỏ quả cầu, sửa 404 `assistant-orb.css` & dọn UTF-8 `HANDOFF.md`

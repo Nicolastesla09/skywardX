@@ -5338,15 +5338,17 @@
       }
       if (glows.length) uniGlows(THREE, U, g, glows, s);
       if (real) {
-        uniPlaneRing(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.18);
-        const m31 = L.items.find((x) => x.id === "M31");   // M31 approaches: subtle illustrative arrow towards Milky Way
+        uniPlaneRing(THREE, U, g, [0, 0, 0], CM.SG_N, 0.6 * lv.radiusLy, s, 0xe8b25a, 0.06);
+        const m31 = L.items.find((x) => x.id === "M31");   // M31 approaches: subtle shortened arrow outside M31's bright nucleus
         if (m31) {
-          const gc = [CM.R0_LY, 0, -CM.Z_SUN_LY], dx = gc[0] - m31.p[0], dy = gc[1] - m31.p[1], dz = gc[2] - m31.p[2], dl = Math.hypot(dx, dy, dz) || 1, A = 450000;
-          const ux = dx / dl, uy = dy / dl, uz = dz / dl, p0 = m31.p, p1 = [p0[0] + ux * A, p0[1] + uy * A, p0[2] + uz * A];
+          const gc = [CM.R0_LY, 0, -CM.Z_SUN_LY], dx = gc[0] - m31.p[0], dy = gc[1] - m31.p[1], dz = gc[2] - m31.p[2], dl = Math.hypot(dx, dy, dz) || 1;
+          const ux = dx / dl, uy = dy / dl, uz = dz / dl;
+          const p0 = [m31.p[0] + ux * 280000, m31.p[1] + uy * 280000, m31.p[2] + uz * 280000];
+          const A = 300000, p1 = [p0[0] + ux * A, p0[1] + uy * A, p0[2] + uz * A];
           const pos = new Float32Array(18), put = (k, q) => { pos[k] = q[0] * s; pos[k + 1] = q[2] * s; pos[k + 2] = -q[1] * s; };
-          const bx = (ang) => [p1[0] - A * 0.16 * (ux * Math.cos(ang) - uy * Math.sin(ang)), p1[1] - A * 0.16 * (ux * Math.sin(ang) + uy * Math.cos(ang)), p1[2] - A * 0.16 * uz];
-          put(0, p0); put(3, p1); put(6, p1); put(9, bx(0.4)); put(12, p1); put(15, bx(-0.4));
-          uniLines(THREE, U, g, pos, 0xe8b25a, 0.42, "grid");
+          const bx = (ang) => [p1[0] - A * 0.24 * (ux * Math.cos(ang) - uy * Math.sin(ang)), p1[1] - A * 0.24 * (ux * Math.sin(ang) + uy * Math.cos(ang)), p1[2] - A * 0.24 * uz];
+          put(0, p0); put(3, p1); put(6, p1); put(9, bx(0.45)); put(12, p1); put(15, bx(-0.45));
+          uniLines(THREE, U, g, pos, 0xe8b25a, 0.34, "grid");
         }
       }
     } else if (id === "lani") {
@@ -5522,11 +5524,14 @@
       const LG = global.SkyLocalGroup, proj = U.galMat.uniforms.uProj.value, dCam = f.camDist || L.lgHome || 133;
       const homeRef = L.lgHome || 133;
       if (L.mwHold && L.mwBaseWorld) {
-        const mwF = LG.enlargeFactor(L.mwBaseWorld, LG.MW_TARGET_PX, dCam, homeRef, proj);
+        const mwPx = (global.innerWidth || 1366) <= 520 ? LG.MW_TARGET_PX * 0.58 : LG.MW_TARGET_PX;
+        const mwF = LG.enlargeFactor(L.mwBaseWorld, mwPx, dCam, homeRef, proj);
         L.mwHold.scale.setScalar(mwF);
         L.mwHold.updateMatrixWorld(true);
       }
-      if (L.lgHeroes) L.lgHeroes.update(S.cam, dCam, fade, prr, proj);
+      if (L.lgHeroes) {
+        L.lgHeroes.update(S.cam, dCam, fade, prr, proj);
+      }
       if (L.dwarfMat) { L.dwarfMat.uniforms.uFade.value = fade; L.dwarfMat.uniforms.uPx.value = prr; L.dwarfMat.uniforms.uProj.value = proj; }
       if (L.bgMat) {
         const bgK = L.bgFadeT0 ? Math.min(1, (performance.now() - L.bgFadeT0) / 600) : 1;

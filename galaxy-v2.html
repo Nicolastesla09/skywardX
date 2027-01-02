@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SkywardX — Galaxy Fly-In v2 (SKY-275B)</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #010103; color: #f4f0e8; font-family: system-ui, -apple-system, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud { position: fixed; top: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 8px; z-index: 10; }
+    .hud button { background: rgba(10,14,24,.78); color: #f4f0e8; border: 1px solid rgba(223,188,114,.42); border-radius: 999px; padding: 8px 14px; font-size: 13px; cursor: pointer; backdrop-filter: blur(8px); }
+    .hud button.on { background: rgba(223,188,114,.92); color: #0a0c12; font-weight: 600; }
+    .note { position: fixed; bottom: 12px; left: 14px; font-size: 11.5px; color: rgba(244,240,232,.56); pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <button data-v="ref3" class="on">Andromeda (xa)</button>
+    <button data-v="ref4">Andromeda (vào sao)</button>
+    <button data-v="ref1">Ngân Hà (trong đĩa)</button>
+    <button data-v="ref2">Ngân Hà (trên đĩa)</button>
+    <button data-v="fly">Bay tự động</button>
+  </div>
+  <div class="note">Hình dáng dựa trên dữ liệu ESA/Hubble &amp; ESO, các sao riêng lẻ gần là mô phỏng minh hoạ.</div>
+  <script src="./assets/vendor/three.min.js"></script>
+  <script src="./assets/galaxy-dive-v2.js"></script>
+  <script>
+    (async () => {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0x010103, 1);
+      document.body.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.01, 100);
+
+      const isMobile = Math.min(window.innerWidth, window.innerHeight) < 520;
+      const gal = await window.SkyGalaxyV2.createScene(THREE, scene, { mobile: isMobile });
+
+      const VIEWS = {
+        ref3: { mode: "m31", pos: [0.02, 0.54, 1.98], look: [0, 0, 0], roll: 0.92, fov: 44 },
+        ref4: { mode: "m31", pos: [0.24, 0.16, 0.34], look: [-0.04, -0.02, -0.14], roll: 0.22, fov: 42 },
+        ref1: { mode: "mw", pos: [0, 0, 0.1], look: [0.0, 0.0, -10], roll: 0.0, fov: 72 },
+        ref2: { mode: "m31", pos: [0.58, 0.08, 0.88], look: [-0.10, -0.02, 0.0], roll: -0.32, fov: 42 },
+      };
+
+      let cur = { ...VIEWS.ref3 };
+      let yaw = 0, pitch = 0, dist = 2.08, flying = false, flyT = 0;
+
+      function applyView(name) {
+        flying = false;
+        document.querySelectorAll(".hud button").forEach((b) => b.classList.toggle("on", b.dataset.v === name));
+        const v = VIEWS[name];
+        if (!v) return;
+        cur = { ...v };
+        gal.setMode(v.mode);
+        if (v.fov && camera.fov !== v.fov) { camera.fov = v.fov; camera.updateProjectionMatrix(); }
+        camera.position.set(...v.pos);
+        camera.up.set(Math.sin(v.roll || 0), Math.cos(v.roll || 0), 0);
+        camera.lookAt(...v.look);
+        dist = camera.position.distanceTo(new THREE.Vector3(...v.look));
+        gal.update(camera, dist, renderer.getPixelRatio(), { x: v.look[0], z: v.look[2] });
+      }
+
+      document.querySelectorAll(".hud button").forEach((b) => {
+        b.addEventListener("click", () => {
+          if (b.dataset.v === "fly") {
+            flying = true; flyT = 0;
+            gal.setMode("m31");
+            document.querySelectorAll(".hud button").forEach((x) => x.classList.toggle("on", x === b));
+          } else applyView(b.dataset.v);
+        });
+      });
+
+      // Simple drag/wheel interactivity
+      let drag = false, lx = 0, ly = 0;
+      renderer.domElement.addEventListener("pointerdown", (e) => { flying = false; drag = true; lx = e.clientX; ly = e.clientY; });
+      window.addEventListener("pointerup", () => { drag = false; });
+      window.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+        const look = new THREE.Vector3(...cur.look);
+        const rel = camera.position.clone().sub(look);
+        rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), -dx * 0.004);
+        const right = new THREE.Vector3().crossVectors(rel, new THREE.Vector3(0, 1, 0)).normalize();
+        rel.applyAxisAngle(right, -dy * 0.004);
+        camera.position.copy(look.clone().add(rel));
+        camera.lookAt(look);
+        dist = rel.length();
+      });
+      renderer.domElement.addEventListener("wheel", (e) => {
+        e.preventDefault(); flying = false;
+        const look = new THREE.Vector3(...cur.look);
+        const rel = camera.position.clone().sub(look);
+        rel.multiplyScalar(e.deltaY > 0 ? 1.12 : 0.89);
+        if (rel.length() < 0.08) rel.setLength(0.08);
+        if (rel.length() > 6.5) rel.setLength(6.5);
+        camera.position.copy(look.clone().add(rel));
+        camera.lookAt(look);
+        dist = rel.length();
+      }, { passive: false });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      window.__galV2 = {
+        setView: applyView,
+        setFlyT: (t) => {
+          flying = false; flyT = t;
+          gal.setMode("m31");
+          const ang = t * Math.PI * 0.8;
+          const d = 2.08 * Math.pow(0.14, t);
+          camera.position.set(Math.sin(ang) * d * 0.35 + 0.14 * t, 0.50 * (1 - t) + 0.10 * t, d);
+          camera.up.set(Math.sin(0.92 * (1 - t)), Math.cos(0.92 * (1 - t)), 0);
+          camera.lookAt(0.05 * t, 0, -0.10 * t);
+          dist = d;
+          gal.update(camera, dist, renderer.getPixelRatio(), { x: 0.05 * t, z: -0.10 * t });
+          renderer.render(scene, camera);
+        },
+        starCount: gal.starCount,
+      };
+
+      applyView("ref3");
+      let fpsFrames = 0, fpsT0 = performance.now(), lastFps = 0;
+      window.__galV2.getFps = () => lastFps;
+
+      function loop() {
+        requestAnimationFrame(loop);
+        if (flying) {
+          flyT = (flyT + 0.0022) % 1;
+          window.__galV2.setFlyT(flyT);
+        } else {
+          gal.update(camera, dist, renderer.getPixelRatio(), { x: cur.look[0], z: cur.look[2] });
+          renderer.render(scene, camera);
+        }
+        fpsFrames++;
+        const now = performance.now();
+        if (now - fpsT0 >= 1000) { lastFps = Math.round((fpsFrames * 1000) / (now - fpsT0)); fpsFrames = 0; fpsT0 = now; }
+      }
+      loop();
+    })();
+  </script>
+</body>
+</html>

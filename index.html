@@ -8463,32 +8463,78 @@
         state.slewingTo = { az: hor.az, alt: hor.alt, fov: 56, globeZoom: 1.15 };
         syncZoomRockerPosition();
       }
+      /* SKY-268: Single-point overlay closer & failure-safe wrapper for ALL search pick paths */
+      function closeSearchOverlays(opts) {
+        const keepDetail = !!(opts && opts.keepDetail);
+        const ids = ["search-drawer", "time-machine-bar", "meteor-radar-drawer", "sky-tools-popover", "habitable-drawer"];
+        if (!keepDetail) ids.push("detail-sheet");
+        ids.forEach((id) => { const el = $(id); if (el) el.classList.add("hidden"); });
+        if (window.SkySearchPick && typeof window.SkySearchPick.onDrawerClosed === "function") {
+          window.SkySearchPick.onDrawerClosed();
+        }
+      }
+      function runSearchPick(el, fn, opts) {
+        const clearRowErr = () => { if (el) { const old = el.querySelector(".sp-row-err"); if (old) old.remove(); } };
+        const showRowErr = (msg) => {
+          if (!el) { showToast(msg); return; }
+          clearRowErr();
+          const p = document.createElement("p");
+          p.className = "sp-row-err text-[12px] text-[#ff9c8a] mt-1";
+          p.setAttribute("role", "alert");
+          p.textContent = msg;
+          el.appendChild(p);
+        };
+        clearRowErr();
+        let ok = false;
+        try {
+          ok = fn() !== false;
+        } catch (err) {
+          ok = false;
+          const isEn = state.lang === "en";
+          showRowErr(isEn ? `Could not open: ${err && err.message || "unknown error"}` : `Không mở được: ${err && err.message || "lỗi không rõ"}`);
+          return false;
+        }
+        if (!ok) {
+          const isEn = state.lang === "en";
+          showRowErr(isEn ? "This object has no sky position or view in the current mode." : "Vật thể này chưa có vị trí hoặc góc nhìn để mở.");
+          return false;
+        }
+        closeSearchOverlays(opts);
+        return true;
+      }
+
       /* one entry point for search results. how: "primary" | "sys" | "orbit" | "uni" | "sky" */
       function openRegEntry(e, how) {
         if (!e) return false;
         how = how || "primary";
-        const hide = (id) => { const el = $(id); if (el) el.classList.add("hidden"); };
         const ref = regRefOf(e);
-        if (how === "sys") { hide("search-drawer"); openSystemView({ select: e.id, focus: true, level: "solar" }); return true; }
-        if (how === "orbit") { hide("search-drawer"); hide("detail-sheet"); openPlanetOrbitMode(e.id); return true; }
-        if (how === "uni") { if (!e.uni) return false; hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
-        if (e.kind === "meteor") { openMeteorEntry(e); return true; }
-        const skyable = regNum(e.ra) && regNum(e.dec);
-        if (how === "primary" && ref.exoGen != null) {   // SKY-238
-          if (state.skyMode === "dome2d" || state.skyMode === "globe3d") lockOntoObject(ref);
-          hide("search-drawer"); openDetailSheet(ref); return true;
+        if (!ref) return false;
+        let ok = false;
+        let keepDetail = false;
+        if (how === "sys") { openSystemView({ select: e.id, focus: true, level: "solar" }); ok = true; }
+        else if (how === "orbit") { openPlanetOrbitMode(e.id); ok = true; }
+        else if (how === "uni") { ok = !!(e.uni && openUniEntry(e.uni.level, e.uni.id)); }
+        else if (e.kind === "meteor") { openMeteorEntry(e); ok = true; }
+        else {
+          const skyable = regNum(e.ra) && regNum(e.dec);
+          if (how === "primary" && ref.exoGen != null) {   // SKY-238
+            if (state.skyMode === "dome2d" || state.skyMode === "globe3d") lockOntoObject(ref);
+            openDetailSheet(ref); keepDetail = true; ok = true;
+          } else if (how === "sky") {
+            if (skyable) { ref.hasPos = true; ok = lockOntoObject(ref) !== false; }
+          } else if (e.route === "uni" && e.uni) {
+            ok = !!openUniEntry(e.uni.level, e.uni.id);
+          } else if (ref.regOnly) {
+            if (state.skyMode === "system3d" && e.uni) ok = !!openUniEntry(e.uni.level, e.uni.id);
+            else if (skyable) { ref.hasPos = true; ok = lockOntoObject(ref) !== false; }
+          } else if (ref.ourGalaxy) {
+            openDetailSheet(ref); keepDetail = true; ok = true;
+          } else {
+            ok = lockOntoObject(ref) !== false;
+          }
         }
-        if (how === "sky") { if (!skyable) return false; ref.hasPos = true; lockOntoObject(ref); return true; }
-        // primary route by kind
-        if (e.route === "uni" && e.uni) { hide("search-drawer"); hide("detail-sheet"); return openUniEntry(e.uni.level, e.uni.id); }
-        if (ref.regOnly) {        // a star known only to the cosmic map / near-motion list: system view selects it there, the sky locks it
-          if (state.skyMode === "system3d" && e.uni) { hide("search-drawer"); return openUniEntry(e.uni.level, e.uni.id); }
-          if (!skyable) return false;
-          ref.hasPos = true; lockOntoObject(ref); return true;
-        }
-        if (ref.ourGalaxy) { hide("search-drawer"); openDetailSheet(ref); return true; }
-        lockOntoObject(ref);
-        return true;
+        if (ok) closeSearchOverlays({ keepDetail });
+        return ok;
       }
 
       /* =================================================================
@@ -10518,14 +10564,14 @@
           card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); go(e); } });
         });
         listEl.querySelectorAll("[data-sys-open]").forEach((card) => {
-          const go = () => openSystemView({ level: "solar" });
+          const go = () => runSearchPick(card, () => { openSystemView({ level: "solar" }); return true; });
           card.addEventListener("click", go);
           card.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
           });
         });
         listEl.querySelectorAll("[data-sys-show-id]").forEach((btn) => {
-          const go = (e) => { e.stopPropagation(); openSystemView({ select: btn.dataset.sysShowId, focus: true, level: "solar" }); };
+          const go = (e) => { e.stopPropagation(); runSearchPick(btn.closest("[data-pick-id]") || btn, () => { openSystemView({ select: btn.dataset.sysShowId, focus: true, level: "solar" }); return true; }); };
           btn.addEventListener("click", go);
           btn.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); }
@@ -10533,15 +10579,15 @@
         });
 
         listEl.querySelectorAll("[data-orbit-id]").forEach((btn) => {
-          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.orbitId); if (en) openRegEntry(en, "orbit"); });
+          btn.addEventListener("click", (e) => { e.stopPropagation(); runSearchPick(btn.closest("[data-pick-id]") || btn, () => { const en = regEntryFor(btn.dataset.orbitId); return en ? openRegEntry(en, "orbit") : false; }); });
           btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
         });
         listEl.querySelectorAll("[data-uni-id]").forEach((btn) => {
-          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.uniId); if (en) openRegEntry(en, "uni"); });
+          btn.addEventListener("click", (e) => { e.stopPropagation(); runSearchPick(btn.closest("[data-pick-id]") || btn, () => { const en = regEntryFor(btn.dataset.uniId); return en ? openRegEntry(en, "uni") : false; }); });
           btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
         });
         listEl.querySelectorAll("[data-sky-id]").forEach((btn) => {
-          btn.addEventListener("click", (e) => { e.stopPropagation(); const en = regEntryFor(btn.dataset.skyId); if (en) openRegEntry(en, "sky"); });
+          btn.addEventListener("click", (e) => { e.stopPropagation(); runSearchPick(btn.closest("[data-pick-id]") || btn, () => { const en = regEntryFor(btn.dataset.skyId); return en ? openRegEntry(en, "sky") : false; }); });
           btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") e.stopPropagation(); });
         });
         listEl.querySelectorAll("[data-story-id]").forEach((btn) => {
@@ -10557,12 +10603,12 @@
         listEl.querySelectorAll("[data-sim-weather-id]").forEach((btn) => {
           btn.addEventListener("click", (e) => {
             e.stopPropagation();
-            openWeatherForBody(btn.dataset.simWeatherId);
+            runSearchPick(btn.closest("[data-pick-id]") || btn, () => { openWeatherForBody(btn.dataset.simWeatherId); return true; });
           });
         });
 
         listEl.querySelectorAll("[data-fx-id]").forEach((card) => {
-          const go = () => activateOrbitalFx(card.dataset.fxId);
+          const go = () => runSearchPick(card, () => { activateOrbitalFx(card.dataset.fxId); return true; });
           card.addEventListener("click", go);
           card.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
@@ -10571,15 +10617,16 @@
 
         listEl.querySelectorAll("[data-pick-id]").forEach((card) => {
           const activate = () => {
-            const en = regEntryFor(card.dataset.pickId);
-            if (en) { openRegEntry(en, "primary"); return; }
-            const picked = getCat().find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
-            if (picked && picked.ourGalaxy) {
-              const dr = $("search-drawer"); if (dr) dr.classList.add("hidden");
-              openDetailSheet(picked);
-              return;
-            }
-            if (picked) lockOntoObject(picked);
+            runSearchPick(card, () => {
+              const en = regEntryFor(card.dataset.pickId);
+              if (en) return openRegEntry(en, "primary");
+              const picked = getCat().find((x) => x.id === card.dataset.pickId && x.type === card.dataset.pickType);
+              if (picked && picked.ourGalaxy) {
+                openDetailSheet(picked);
+                return true;
+              }
+              return picked ? lockOntoObject(picked) !== false : false;
+            });
           };
           card.addEventListener("click", activate);
           card.addEventListener("keydown", (e) => {
@@ -11262,36 +11309,25 @@
           sysSelect(obj.id, { focus: true });
           return;
         }
+        if (!obj) return false;
         if (obj.id === "Earth" || (obj.type === "blackhole" && state.skyMode !== "cockpit3d")) {
-          const drawer = $("search-drawer");
-          if (drawer) drawer.classList.add("hidden");
-          const det = $("detail-sheet");
-          if (det) det.classList.add("hidden");
+          closeSearchOverlays();
           openPlanetOrbitMode(obj.id);
-          return;
+          return true;
         }
         if (state.skyMode === "cockpit3d") {
+          closeSearchOverlays();
           startCockpitFlightTo(obj.id);
-          return;
+          return true;
         }
         if (state.skyMode === "orbit3d") {
+          closeSearchOverlays();
           openPlanetOrbitMode(obj.id);
-          return;
+          return true;
         }
         if (state.skyMode === "system3d") setSkyMode("dome2d");
         spotSet(obj);
-        const drawer = $("search-drawer");
-        if (drawer) drawer.classList.add("hidden");
-        const det = $("detail-sheet");
-        if (det) det.classList.add("hidden");
-        const tmBar = $("time-machine-bar");
-        if (tmBar) tmBar.classList.add("hidden");
-        const mrDrawer = $("meteor-radar-drawer");
-        if (mrDrawer) mrDrawer.classList.add("hidden");
-        const pop = $("sky-tools-popover");
-        if (pop) pop.classList.add("hidden");
-        const hd = $("habitable-drawer");
-        if (hd) hd.classList.add("hidden");
+        closeSearchOverlays();
         const thud = $("target-hud");
         if (thud) thud.classList.remove("hidden");
         syncZoomRockerPosition();

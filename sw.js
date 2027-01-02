@@ -230,6 +230,8 @@ const CORE_ASSETS = [
   "./assets/one-space.css",
   "./assets/one-space.js",
   "./assets/search-orb.js",
+  "./assets/search-pick.css",
+  "./assets/search-pick.js",
   "./app/astronomy/dso-morph.js",
   "./app/astronomy/dso-extra.js",
   "./assets/dso-render.js",
